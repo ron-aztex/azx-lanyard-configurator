@@ -53,14 +53,15 @@ window.LANYARD_CONFIG = {
     { id: "cyl",      code: "CYL-BA",       name: "Cylindrical breakaway",  img: "assets/attachments/cylindrical-breakaway.png", box: [301, 91, 55, 1, 246, 59] },
   ],
 
-  // Fittings step (plain HTML so far, not drawn on the preview yet).
-  // End finish: where the strap meets the hook.
+  // Fittings step. End finish (where the strap meets the hook) works: a crimp with a
+  // "box" is drawn at the bottom of the strap; box = [width, height, visible left, top, right, bottom].
+  // Slider or bead is plain HTML only so far.
   endFinishes: [
     { id: "sewn",        code: "",            name: "Sewn (standard)" },
-    { id: "crimp-l",     code: "CRIMP-L",     name: "Crimp, silver, large", img: "assets/attachments/crimped-large.png" },
-    { id: "crimp-s",     code: "CRIMP-S",     name: "Crimp, silver, small", img: "assets/attachments/crimped-small.png" },
-    { id: "crimp-blk-l", code: "CRIMP-BLK-L", name: "Crimp, black, large",  img: "assets/attachments/crimped-blk-large.png" },
-    { id: "crimp-blk-s", code: "CRIMP-BLK-S", name: "Crimp, black, small",  img: "assets/attachments/crimped-blk-small.png" },
+    { id: "crimp-l",     code: "CRIMP-L",     name: "Crimp, silver, large", img: "assets/attachments/crimped-large.png", box: [301, 197, 112, 0, 190, 162] },
+    { id: "crimp-s",     code: "CRIMP-S",     name: "Crimp, silver, small", img: "assets/attachments/crimped-small.png", box: [301, 162, 121, 0, 179, 129] },
+    { id: "crimp-blk-l", code: "CRIMP-BLK-L", name: "Crimp, black, large",  img: "assets/attachments/crimped-blk-large.png", box: [300, 194, 112, 3, 188, 161] },
+    { id: "crimp-blk-s", code: "CRIMP-BLK-S", name: "Crimp, black, small",  img: "assets/attachments/crimped-blk-small.png", box: [301, 160, 122, 0, 179, 128] },
   ],
   // Slider or bead: slides on both strands just above where they join (adjusts the drop).
   adjusters: [

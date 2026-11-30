@@ -51,6 +51,7 @@
       imprint: imprintFor(ui.side),
       side: ui.side,
       breakaway: byId(CFG.breakaways, state.breakaway),
+      endFinish: byId(CFG.endFinishes, state.endFinish),
     };
   };
 
@@ -206,11 +207,12 @@
         style: `width:${w * k}px;height:${ht * k}px;left:${size / 2 - ((left + right) / 2) * k}px;top:${size / 2 - ((top + bottom) / 2) * k}px` }));
   }
 
-  // Plain radio list (no styling, no behaviour yet).
-  function plainChoices(legend, key, list) {
+  // Plain radio list (no styling). Picking one only does something when onPick is given.
+  function plainChoices(legend, key, list, onPick) {
     return h("fieldset", {}, h("legend", {}, legend), list.map((o) =>
       h("label", {},
-        h("input", { type: "radio", name: key, value: o.id, checked: o.id === state[key] }), " ",
+        h("input", { type: "radio", name: key, value: o.id, checked: o.id === state[key],
+          onchange: onPick ? () => onPick(o.id) : null }), " ",
         o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
         o.name, o.code ? ` (${o.code})` : "", h("br"))));
   }
@@ -368,7 +370,7 @@
       summary: () => byId(CFG.endFinishes, state.endFinish).name.split(",")[0] +
         (state.adjuster !== "none" ? " + " + byId(CFG.adjusters, state.adjuster).name.toLowerCase() : ""),
       body: () => h("div", {},
-        plainChoices("End finish (where the strap meets the hook)", "endFinish", CFG.endFinishes),
+        plainChoices("End finish (where the strap meets the hook)", "endFinish", CFG.endFinishes, (id) => set({ endFinish: id })),
         plainChoices("Slider or bead (adjusts the drop)", "adjuster", CFG.adjusters)),
     },
   ];

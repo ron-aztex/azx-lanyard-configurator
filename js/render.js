@@ -163,6 +163,22 @@
     return `<g${flip} filter="url(#drop)"><image href="${b.img}" x="${x}" y="${y}" width="${iw * k}" height="${ih * k}"/></g>`;
   }
 
+  // End finish: a crimp is a short metal sleeve over the strap end, a little wider than the
+  // strap and about 0.5-0.9" tall (the photos are tall tubes, so they are stretched to that size).
+  function endFinishSvg(e, w, yTail) {
+    if (!e || !e.box) return { svg: "", bottom: yTail };
+    const [iw, ih, left, top, right, bottom] = e.box;
+    const small = /small/.test(e.img);
+    const cw = w * 1.1;
+    const ch = Math.min(Math.max(w * (small ? 0.95 : 1.15), small ? 18 : 22), small ? 28 : 36);
+    const kx = cw / (right - left), ky = ch / (bottom - top);
+    const y = yTail - ch * 0.55;
+    return {
+      svg: `<image href="${e.img}" x="${CX - ((left + right) / 2) * kx}" y="${y - top * ky}" width="${iw * kx}" height="${ih * ky}" preserveAspectRatio="none"/>`,
+      bottom: y + ch,
+    };
+  }
+
   function renderLanyard(s) {
     const w = s.width.inches * U;
     const tex = TEXTURES[s.material.texture];
@@ -179,7 +195,8 @@
     const legs = [legFrom(CX, yJoin, CX - halfTop, yTop + 40, true), legFrom(CX + halfTop, yTop + 40, CX, yJoin, false)];
     const design = strapDesign(s, loop, legs, w, `M${CX} ${yJoin} L${CX} ${yTail}`);
 
-    const hookTop = yTail + 4;
+    const crimp = endFinishSvg(s.endFinish, w, yTail);
+    const hookTop = crimp.svg ? crimp.bottom - 4 : yTail + 4;
     const hook = `
       <g class="hw" fill="none" stroke-linecap="round">
         <ellipse cx="${CX}" cy="${hookTop + 10}" rx="${w * 0.55}" ry="10" stroke="#9aa3ae" stroke-width="4"/>
@@ -206,6 +223,7 @@
         </g>
         ${breakawaySvg(s.breakaway, w, yTop, s.side === "back")}
         ${hook}
+        ${crimp.svg}
       </svg>`;
   }
 
