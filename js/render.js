@@ -179,6 +179,18 @@
     };
   }
 
+  // Slider or bead: sits over both strands just above where they join, wide enough to wrap them.
+  function adjusterSvg(a, w, yTop, halfTop, yJoin) {
+    if (!a || !a.box) return "";
+    const [iw, ih, left, top, right, bottom] = a.box;
+    const yAt = yJoin - w * 1.6;
+    const spread = (halfTop / (yJoin - (yTop + 40))) * (yJoin - yAt) * 2;
+    const k = ((w * 1.03 + spread) * 1.12) / (right - left);
+    const x = CX - ((left + right) / 2) * k;
+    const y = yAt - ((bottom - top) * k) / 2 - top * k;
+    return `<image href="${a.img}" x="${x}" y="${y}" width="${iw * k}" height="${ih * k}"/>`;
+  }
+
   function renderLanyard(s) {
     const w = s.width.inches * U;
     const tex = TEXTURES[s.material.texture];
@@ -222,6 +234,7 @@
           ${band(shade(s.strapColour, 0.18), `stroke-width="${w * 0.12}" opacity=".25" transform="translate(${-w * 0.3} 0)"`)}
         </g>
         ${breakawaySvg(s.breakaway, w, yTop, s.side === "back")}
+        ${adjusterSvg(s.adjuster, w, yTop, halfTop, yJoin)}
         ${hook}
         ${crimp.svg}
       </svg>`;

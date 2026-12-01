@@ -52,6 +52,7 @@
       side: ui.side,
       breakaway: byId(CFG.breakaways, state.breakaway),
       endFinish: byId(CFG.endFinishes, state.endFinish),
+      adjuster: byId(CFG.adjusters, state.adjuster),
     };
   };
 
@@ -207,14 +208,20 @@
         style: `width:${w * k}px;height:${ht * k}px;left:${size / 2 - ((left + right) / 2) * k}px;top:${size / 2 - ((top + bottom) / 2) * k}px` }));
   }
 
-  // Plain radio list (no styling). Picking one only does something when onPick is given.
-  function plainChoices(legend, key, list, onPick) {
-    return h("fieldset", {}, h("legend", {}, legend), list.map((o) =>
-      h("label", {},
-        h("input", { type: "radio", name: key, value: o.id, checked: o.id === state[key],
-          onchange: onPick ? () => onPick(o.id) : null }), " ",
-        o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
-        o.name, o.code ? ` (${o.code})` : "", h("br"))));
+  // Grid of picture tiles for one option list (state[key] holds the picked id).
+  // Hovering a tile previews it on the lanyard.
+  function tiles(key, list) {
+    return h("div", { class: "tiles" }, list.map((o) => {
+      const on = o.id === state[key];
+      return h("button", {
+        type: "button", class: "tile" + (on ? " is-selected" : ""), "aria-pressed": String(on),
+        title: o.code ? `${o.name} (${o.code})` : o.name, onclick: () => set({ [key]: o.id }),
+        onmouseenter: () => peek(key, o.id), onmouseleave: () => peek(null),
+      },
+        thumb(o, 76),
+        h("span", { class: "tile-name" }, o.name),
+        o.code ? h("span", { class: "tile-code" }, o.code) : null);
+    }));
   }
 
   function imprintForm() {
@@ -352,26 +359,16 @@
       summary: () => byId(CFG.breakaways, state.breakaway).name,
       body: () => h("div", {},
         h("p", { class: "hint" }, "Releases at the back of the neck if the lanyard is pulled. Recommended for events, schools and workplaces."),
-        h("div", { class: "tiles" }, CFG.breakaways.map((o) => {
-          const on = o.id === state.breakaway;
-          return h("button", {
-            type: "button", class: "tile" + (on ? " is-selected" : ""), "aria-pressed": String(on),
-            title: o.code ? `${o.name} (${o.code})` : o.name, onclick: () => set({ breakaway: o.id }),
-            onmouseenter: () => peek("breakaway", o.id), onmouseleave: () => peek(null),
-          },
-            thumb(o, 76),
-            h("span", { class: "tile-name" }, o.name),
-            o.code ? h("span", { class: "tile-code" }, o.code) : null);
-        }))),
+        tiles("breakaway", CFG.breakaways)),
     },
     {
       id: "fittings",
       title: "Fittings",
       summary: () => byId(CFG.endFinishes, state.endFinish).name.split(",")[0] +
         (state.adjuster !== "none" ? " + " + byId(CFG.adjusters, state.adjuster).name.toLowerCase() : ""),
-      body: () => h("div", {},
-        plainChoices("End finish (where the strap meets the hook)", "endFinish", CFG.endFinishes, (id) => set({ endFinish: id })),
-        plainChoices("Slider or bead (adjusts the drop)", "adjuster", CFG.adjusters)),
+      body: () => h("div", { class: "stack" },
+        h("div", { class: "field" }, h("span", {}, "End finish (where the strap meets the hook)"), tiles("endFinish", CFG.endFinishes)),
+        h("div", { class: "field" }, h("span", {}, "Slider or bead (adjusts the drop)"), tiles("adjuster", CFG.adjusters))),
     },
   ];
 

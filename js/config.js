@@ -53,9 +53,8 @@ window.LANYARD_CONFIG = {
     { id: "cyl",      code: "CYL-BA",       name: "Cylindrical breakaway",  img: "assets/attachments/cylindrical-breakaway.png", box: [301, 91, 55, 1, 246, 59] },
   ],
 
-  // Fittings step. End finish (where the strap meets the hook) works: a crimp with a
-  // "box" is drawn at the bottom of the strap; box = [width, height, visible left, top, right, bottom].
-  // Slider or bead is plain HTML only so far.
+  // Fittings step. box = the image's [width, height, visible left, top, right, bottom] in pixels.
+  // End finish: a crimp is drawn over the bottom of the strap, the hook hangs from it.
   endFinishes: [
     { id: "sewn",        code: "",            name: "Sewn (standard)" },
     { id: "crimp-l",     code: "CRIMP-L",     name: "Crimp, silver, large", img: "assets/attachments/crimped-large.png", box: [301, 197, 112, 0, 190, 162] },
@@ -66,9 +65,9 @@ window.LANYARD_CONFIG = {
   // Slider or bead: slides on both strands just above where they join (adjusts the drop).
   adjusters: [
     { id: "none",        code: "",         name: "None" },
-    { id: "slider",      code: "SLIDER",   name: "Slider",      img: "assets/attachments/slider.png" },
-    { id: "bead-black",  code: "BEAD-BLK", name: "Black bead",  img: "assets/attachments/black-bead.png" },
-    { id: "bead-silver", code: "BEAD-SLV", name: "Silver bead", img: "assets/attachments/silver-bead.png" },
+    { id: "slider",      code: "SLIDER",   name: "Slider",      img: "assets/attachments/slider.png", box: [301, 89, 93, 0, 207, 55] },
+    { id: "bead-black",  code: "BEAD-BLK", name: "Black bead",  img: "assets/attachments/black-bead.png", box: [301, 98, 105, 0, 196, 64] },
+    { id: "bead-silver", code: "BEAD-SLV", name: "Silver bead", img: "assets/attachments/silver-bead.png", box: [300, 99, 104, 0, 196, 65] },
   ],
 
   widths: [
