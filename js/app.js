@@ -20,6 +20,7 @@
     breakaway: "none",
     endFinish: "crimp-l",
     adjuster: "none",
+    buckle: "none",
     // Imprint: "Print on", the imprint type, text and logo are wired up so far.
     sides: "one",
     front: { mode: "text", text: "YOUR BRAND", font: "arial", bold: true, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
@@ -53,6 +54,7 @@
       breakaway: byId(CFG.breakaways, state.breakaway),
       endFinish: byId(CFG.endFinishes, state.endFinish),
       adjuster: byId(CFG.adjusters, state.adjuster),
+      buckle: byId(CFG.buckles, state.buckle),
     };
   };
 
@@ -369,6 +371,20 @@
       body: () => h("div", { class: "stack" },
         h("div", { class: "field" }, h("span", {}, "End finish (where the strap meets the hook)"), tiles("endFinish", CFG.endFinishes)),
         h("div", { class: "field" }, h("span", {}, "Slider or bead (adjusts the drop)"), tiles("adjuster", CFG.adjusters))),
+    },
+    {
+      id: "buckle",
+      title: "Detachable buckle",
+      summary: () => byId(CFG.buckles, state.buckle).name.replace("No detachable buckle", "None"),
+      // Plain HTML for now (no styling).
+      body: () => h("div", {},
+        h("p", {}, "Lets the bottom half (and badge) unclip without taking the lanyard off."),
+        h("fieldset", {}, h("legend", {}, "Detachable buckle"), CFG.buckles.map((o) =>
+          h("label", {},
+            h("input", { type: "radio", name: "buckle", value: o.id, checked: o.id === state.buckle,
+              onchange: () => set({ buckle: o.id }) }), " ",
+            o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
+            o.name, o.code ? ` (${o.code})` : "", h("br"))))),
     },
   ];
 

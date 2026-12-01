@@ -70,6 +70,15 @@ window.LANYARD_CONFIG = {
     { id: "bead-silver", code: "BEAD-SLV", name: "Silver bead", img: "assets/attachments/silver-bead.png", box: [300, 99, 104, 0, 196, 65] },
   ],
 
+  // Detachable buckle step: splits the strap so the bottom half (and badge) unclips.
+  // box = [width, height, visible left, top, right, bottom, strap loop left, strap loop right] in pixels.
+  buckles: [
+    { id: "none",   code: "",           name: "No detachable buckle" },
+    { id: "xbuc",   code: "XBUC",       name: "Detachable buckle, black", img: "assets/attachments/xbuc-detachable-buckle.png",       box: [301, 237, 114, 1, 187, 203, 119, 180] },
+    { id: "xbuc-w", code: "XBUC White", name: "Detachable buckle, white", img: "assets/attachments/xbuc-white-detachable-buckle.png", box: [300, 243, 112, 1, 189, 209, 117, 182] },
+    { id: "usb",    code: "USB",        name: "USB detachable buckle",    img: "assets/attachments/usb-detachable-buckle.png",        box: [301, 237, 113, 1, 188, 204, 118, 181] },
+  ],
+
   widths: [
     { id: "3-8", label: '3/8"', inches: 0.375 },
     { id: "1-2", label: '1/2"', inches: 0.5 },

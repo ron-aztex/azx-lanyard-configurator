@@ -18,7 +18,8 @@ npx serve .
 - [x] Imprint (text + logo): styled like the design and fully working (print on, type, text/font/bold, logo upload, logo colours, imprint colour, size, spacing, layout; front and back separately)
 - [x] Safety breakaway: 7 picture tiles styled like the design; all 7 work (drawn at the back of the neck); hovering a tile previews it
 - [x] Fittings: picture tiles styled like the design; End finish (crimp at the strap end) and Slider or bead (just above the join) both work, with hover preview
-- [ ] Hardware: buckle, attachment, add-ons
+- [ ] Detachable buckle: plain HTML (4 radios with product images); all work (buckle drawn at the strap end, short strap piece below it down to the end finish and hook)
+- [ ] Hardware: attachment, add-ons
 - [ ] Worn view
 - [ ] Quote form, share link, PDF proof
 

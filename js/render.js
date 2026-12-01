@@ -191,6 +191,26 @@
     return `<image href="${a.img}" x="${x}" y="${y}" width="${iw * k}" height="${ih * k}"/>`;
   }
 
+  // Detachable buckle: hangs from the strap end, then a short strap stub runs from its
+  // bottom loop down to the end finish and hook. Sized so its strap loops fit the strap.
+  function buckleSvg(b, w, yTail, colour) {
+    if (!b || !b.box) return null;
+    const [iw, ih, left, top, right, bottom, loopL, loopR] = b.box;
+    const loopW = loopR - loopL;
+    const k = Math.min(Math.max((w * 0.95) / loopW, 0.3), 0.48);
+    const y0 = yTail - 9 * k; // visible top, tucked under the strap end
+    const stubTop = y0 + (bottom - top) * k - 10 * k;
+    const stubEnd = stubTop + 34;
+    const stubW = Math.min(w, loopW * k * 0.92);
+    const stub = `M${CX} ${stubTop} L${CX} ${stubEnd}`;
+    return {
+      img: `<image href="${b.img}" x="${CX - ((left + right) / 2) * k}" y="${y0 - top * k}" width="${iw * k}" height="${ih * k}"/>`,
+      stub: `<path d="${stub}" stroke="${colour}" stroke-width="${stubW}"/><path d="${stub}" stroke="url(#tex)" stroke-width="${stubW}" style="mix-blend-mode:multiply"/>`,
+      end: stubEnd,
+      endW: stubW,
+    };
+  }
+
   function renderLanyard(s) {
     const w = s.width.inches * U;
     const tex = TEXTURES[s.material.texture];
@@ -207,28 +227,34 @@
     const legs = [legFrom(CX, yJoin, CX - halfTop, yTop + 40, true), legFrom(CX + halfTop, yTop + 40, CX, yJoin, false)];
     const design = strapDesign(s, loop, legs, w, `M${CX} ${yJoin} L${CX} ${yTail}`);
 
-    const crimp = endFinishSvg(s.endFinish, w, yTail);
-    const hookTop = crimp.svg ? crimp.bottom - 4 : yTail + 4;
+    const buckle = buckleSvg(s.buckle, w, yTail, s.strapColour);
+    const chainY = buckle ? buckle.end : yTail; // where the end finish and hook hang from
+    const endW = buckle ? buckle.endW : w;
+    const crimp = endFinishSvg(s.endFinish, endW, chainY);
+    const hookTop = crimp.svg ? crimp.bottom - 4 : chainY + 4;
+    // Taller drawing when the hardware runs past the usual bottom.
+    const H = Math.max(760, Math.ceil(hookTop + 110));
     const hook = `
       <g class="hw" fill="none" stroke-linecap="round">
-        <ellipse cx="${CX}" cy="${hookTop + 10}" rx="${w * 0.55}" ry="10" stroke="#9aa3ae" stroke-width="4"/>
+        <ellipse cx="${CX}" cy="${hookTop + 10}" rx="${endW * 0.55}" ry="10" stroke="#9aa3ae" stroke-width="4"/>
         <rect x="${CX - 9}" y="${hookTop + 18}" width="18" height="16" rx="4" fill="#b9c1ca" stroke="#8a939e" stroke-width="1.5"/>
         <path d="M${CX} ${hookTop + 34} v26 a16 16 0 1 0 22 14" stroke="#9aa3ae" stroke-width="6"/>
       </g>`;
 
     return `
-      <svg viewBox="0 0 440 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${s.material.name} lanyard">
+      <svg viewBox="0 0 440 ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${s.material.name} lanyard">
         <defs>
           <pattern id="tex" patternUnits="userSpaceOnUse" width="${tex.w}" height="${tex.h}">
             <image href="${tex.href}" width="${tex.w}" height="${tex.h}"/>
           </pattern>
           ${design.defs}
-          <mask id="strap-shape" maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="760">${band("#fff")}</mask>
+          <mask id="strap-shape" maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="${H}">${band("#fff")}</mask>
           <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0b1220" flood-opacity=".18"/>
           </filter>
         </defs>
         <g filter="url(#drop)">
+          ${buckle ? buckle.img + buckle.stub : ""}
           <g mask="url(#strap-shape)">${design.body}${strapImprint(s.imprint, legs, w)}</g>
           ${band("url(#tex)", `opacity="${tex.opacity}" style="mix-blend-mode:multiply"`)}
           ${band(shade(s.strapColour, 0.18), `stroke-width="${w * 0.12}" opacity=".25" transform="translate(${-w * 0.3} 0)"`)}
