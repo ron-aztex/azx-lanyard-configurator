@@ -79,6 +79,91 @@ window.LANYARD_CONFIG = {
     { id: "usb",    code: "USB",        name: "USB detachable buckle",    img: "assets/attachments/usb-detachable-buckle.png",        box: [301, 237, 113, 1, 188, 204, 118, 181] },
   ],
 
+  // Hook & attachment step: options grouped by type. includesBuckle = the hook has its own detachable buckle.
+  // grip: "hook" = item hangs through a slot; "clip" = item is clipped onto the badge edge.
+  attachmentGroups: [
+    {
+      id: "jhook", name: "J-hooks", grip: "hook",
+      items: [
+        { id: "yjh",       code: "YJH",          name: "J-hook",                     img: "assets/attachments/yjh-j-hook.png" },
+        { id: "yjh-ph",    code: "YJH-PH",       name: "J-hook pinhole",             img: "assets/attachments/yjh-pinholes-j-hook-pinhole.png" },
+        { id: "yjhblk",    code: "YJHBLK",       name: "J-hook, black",              img: "assets/attachments/yjhblk-j-hook-black.png" },
+        { id: "yjhec",     code: "YJHEC",        name: "J-hook eagle claw",          img: "assets/attachments/yjhec-j-hook-eagle-claw.png" },
+        { id: "yjheu",     code: "YJHEU",        name: "J-hook Euro",                img: "assets/attachments/yjheu-j-hook-euro.png" },
+        { id: "yjhns",     code: "YJHNS",        name: "J-hook non-swivel",          img: "assets/attachments/yjhns-j-hook-non-swivel.png" },
+        { id: "yjhns-gun", code: "YJHNS GUN",    name: "J-hook non-swivel, gunmetal", img: "assets/attachments/yjhns-gun-j-hook-non-swivel-gun-metal.png" },
+        { id: "yjhnsblk",  code: "YJHNSBLK",     name: "J-hook non-swivel, black",   img: "assets/attachments/yjhnsblk-j-hook-non-swivel-black.png" },
+      ],
+    },
+    {
+      id: "bulldog", name: "Bulldog clips", grip: "clip",
+      items: [
+        { id: "ybd",          code: "YBD",           name: "Swivel bulldog",                 img: "assets/attachments/ybd-swivel-bulldog.png" },
+        { id: "ybd-ph",       code: "YBD-PH",        name: "Swivel bulldog pinhole",         img: "assets/attachments/ybd-swivel-bulldog-pinhole.png" },
+        { id: "ybdblk",       code: "YBDBLK",        name: "Swivel bulldog, black",          img: "assets/attachments/ybdblk-swivel-bulldog-black.png" },
+        { id: "ybdns",        code: "YBDNS",         name: "Non-swivel bulldog",             img: "assets/attachments/ybdns-non-swivel-bulldog.png" },
+        { id: "ybdns-cir",    code: "YBDNS-CIR",     name: "Non-swivel bulldog, round",      img: "assets/attachments/ybdns-cir-bulldog-non-swivel.png" },
+        { id: "ybdns-cir-blk", code: "YBDNS-CIR-BLK", name: "Non-swivel bulldog, round black", img: "assets/attachments/ybdns-cir-blk-bulldog-non-swivel-black.png" },
+        { id: "ybdnsa-dr-blk", code: "YBDNSA-DR",    name: "Bulldog with D-ring, black",     img: "assets/attachments/ybdnsa-dr-d-ring-black.png" },
+        { id: "ybdnsa-dr-slv", code: "YBDNSA-DR",    name: "Bulldog with D-ring, silver",    img: "assets/attachments/ybdnsa-dr-d-ring-silver.png" },
+        { id: "ybdnsna-blk",  code: "YBDNSNA-BLACK", name: "Non-swivel bulldog, black",      img: "assets/attachments/ybdnsna-black-non-swivel-bulldog-black.png" },
+        { id: "ybdnsna-nic",  code: "YBDNSNA-NIC",   name: "Non-swivel bulldog, nickel",     img: "assets/attachments/ybdnsna-nic-non-swivel-bulldog.png" },
+        { id: "ybdsc",        code: "YBDSC",         name: "Bulldog snap clip with key ring", img: "assets/attachments/ybdsc-with-keyring-bulldog-snapclip.png" },
+        { id: "ybdsc-2",      code: "YBDSC",         name: "Bulldog snap clip with key ring (alt.)", img: "assets/attachments/ybdsc-with-keyring-bulldog-snapclip-1.png" },
+      ],
+    },
+    {
+      id: "lobster", name: "Lobster claws", grip: "hook",
+      items: [
+        { id: "yds",    code: "YDS",    name: "Deluxe lobster claw",        img: "assets/attachments/yds-deluxe-lobster.png" },
+        { id: "ydsblk", code: "YDSBLK", name: "Deluxe lobster claw, black", img: "assets/attachments/ydsblk-deluxe-lobster-black.png" },
+      ],
+    },
+    {
+      id: "combo", name: "Buckle combos", grip: "hook", includesBuckle: true,
+      items: [
+        { id: "ymda",      code: "YMDA",       name: "Detachable buckle + J-hook",          img: "assets/attachments/ymda-j-hook-detachable-buckle.png" },
+        { id: "ymdb",      code: "YMDB",       name: "Detachable buckle + ring",            img: "assets/attachments/ymdb-detachable-buckle.png" },
+        { id: "ymdbblk",   code: "YMDBBLK",    name: "Detachable buckle + split ring",      img: "assets/attachments/ymdbblk-split-ring-detachable-buckle.png" },
+        { id: "ymdc",      code: "YMDC",       name: "Detachable buckle + bulldog",         img: "assets/attachments/ymdc-bulldog-detachable-buckle.png", grip: "clip" },
+        { id: "ymdd",      code: "YMDD",       name: "Detachable buckle + ID holder clip",  img: "assets/attachments/ymdd-id-holder-detachable-buckle.png", grip: "clip" },
+        { id: "ymde",      code: "YMDE",       name: "Detachable buckle + holder X",        img: "assets/attachments/ymde-holder-x-detachable-buckle.png" },
+        { id: "ymdj-blk",  code: "YMDJ BLCK",  name: "Detachable buckle + metal hook, black",    img: "assets/attachments/ymdj-blck-black-metal-hook-detachable-buckle.png" },
+        { id: "ymdj-gun",  code: "YMDJ GUNM",  name: "Detachable buckle + metal hook, gunmetal", img: "assets/attachments/ymdj-gunm-1-gun-metal-hook-detachable-buckle.png" },
+        { id: "ymdj-nckl", code: "YMDJ NCKL",  name: "Detachable buckle + metal hook, nickel",   img: "assets/attachments/ymdj-nckl-metal-hook-detachable-buckle.png" },
+      ],
+    },
+    {
+      id: "rings", name: "Rings", grip: "hook",
+      items: [
+        { id: "ysr",     code: "YSR",     name: "Split key ring",        img: "assets/attachments/ysr-key-ring.png" },
+        { id: "ysrblk",  code: "YSRBLK",  name: "Split key ring, black", img: "assets/attachments/ysrblk-key-ring-black.png" },
+        { id: "yoring",  code: "YORING",  name: "O-ring holder",         img: "assets/attachments/yoring.png" },
+        { id: "rubber-o", code: "R-ORING", name: "Rubber O-ring",        img: "assets/attachments/rubber-o-ring.png" },
+        { id: "d-ring",  code: "D-RING",  name: "D-ring",                img: "assets/attachments/d-ring.png" },
+      ],
+    },
+    {
+      id: "plastic", name: "Plastic hooks & clips", grip: "hook",
+      items: [
+        { id: "yjhpla",   code: "YJHPLA",  name: "Plastic snap hook",       img: "assets/attachments/yjhpla-snaphook-plastic.png" },
+        { id: "xbh",      code: "XBH",     name: "Sport-style hook",        img: "assets/attachments/xbh-sport-style.png" },
+        { id: "swivel-buckle", code: "SWB", name: "Swivel buckle",          img: "assets/attachments/swivel-buckle.png" },
+        { id: "pla-am",   code: "PLA-AM",  name: "Plastic clip",            img: "assets/attachments/plastic-clip-for-pla-am.png", grip: "clip" },
+        { id: "pvcsc",    code: "PVCSC",   name: "PVC snap clip",           img: "assets/attachments/pvcsc-pvc-snapclip.png", grip: "clip" },
+        { id: "ycell-l",  code: "YCELL-L", name: "Phone loop, large",       img: "assets/attachments/ycell-large.png" },
+        { id: "ycell-s",  code: "YCELL-S", name: "Phone loop, small",       img: "assets/attachments/ycell-small.png" },
+      ],
+    },
+    {
+      id: "novelty", name: "Bottle openers", grip: "clip",
+      items: [
+        { id: "botopnr",     code: "BOTOPNR",     name: "Bottle opener",          img: "assets/attachments/botopnr-bottle-opener.png", grip: "hook" },
+        { id: "botopnr-clp", code: "BOTOPNR-CLP", name: "Bottle opener with clip", img: "assets/attachments/botopnr-clp-bottle-opener-clip.png" },
+      ],
+    },
+  ],
+
   widths: [
     { id: "3-8", label: '3/8"', inches: 0.375 },
     { id: "1-2", label: '1/2"', inches: 0.5 },

@@ -6,6 +6,8 @@
   const CFG = window.LANYARD_CONFIG;
   const $ = (sel) => document.querySelector(sel);
   const byId = (list, id) => list.find((x) => x.id === id) || list[0];
+  const allAttachments = CFG.attachmentGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g })));
+  const findAttachment = (id) => allAttachments.find((a) => a.id === id) || null;
 
   const state = {
     material: CFG.defaults.material,
@@ -21,6 +23,8 @@
     endFinish: "crimp-l",
     adjuster: "none",
     buckle: "none",
+    attachment: "yjh",
+    attachGroup: "jhook",
     // Imprint: "Print on", the imprint type, text and logo are wired up so far.
     sides: "one",
     front: { mode: "text", text: "YOUR BRAND", font: "arial", bold: true, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
@@ -379,6 +383,29 @@
       body: () => h("div", {},
         h("p", { class: "hint" }, "Lets the bottom half (and badge) unclip without taking the lanyard off."),
         tiles("buckle", CFG.buckles)),
+    },
+    {
+      id: "attachment",
+      title: "Hook & attachment",
+      summary: () => { const a = findAttachment(state.attachment); return a ? a.code : "None"; },
+      // Plain HTML for now (no styling, not drawn on the preview yet).
+      body: () => {
+        const g = byId(CFG.attachmentGroups, state.attachGroup);
+        const opts = [{ id: "none", name: "No attachment" }, ...g.items];
+        return h("div", {},
+          h("p", {}, "The hook or clip at the bottom of the lanyard. Pick a type, then the one you want."),
+          h("fieldset", {}, h("legend", {}, "Type"), CFG.attachmentGroups.map((o) =>
+            h("label", {},
+              h("input", { type: "radio", name: "attachGroup", value: o.id, checked: o.id === g.id,
+                onchange: () => set({ attachGroup: o.id }) }), " ",
+              o.name, ` (${o.items.length})`, h("br")))),
+          h("fieldset", {}, h("legend", {}, g.name), opts.map((o) =>
+            h("label", {},
+              h("input", { type: "radio", name: "attachment", value: o.id, checked: o.id === state.attachment,
+                onchange: () => set({ attachment: o.id }) }), " ",
+              o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
+              o.name, o.code ? ` (${o.code})` : "", h("br")))));
+      },
     },
   ];
 
