@@ -376,15 +376,9 @@
       id: "buckle",
       title: "Detachable buckle",
       summary: () => byId(CFG.buckles, state.buckle).name.replace("No detachable buckle", "None"),
-      // Plain HTML for now (no styling).
       body: () => h("div", {},
-        h("p", {}, "Lets the bottom half (and badge) unclip without taking the lanyard off."),
-        h("fieldset", {}, h("legend", {}, "Detachable buckle"), CFG.buckles.map((o) =>
-          h("label", {},
-            h("input", { type: "radio", name: "buckle", value: o.id, checked: o.id === state.buckle,
-              onchange: () => set({ buckle: o.id }) }), " ",
-            o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
-            o.name, o.code ? ` (${o.code})` : "", h("br"))))),
+        h("p", { class: "hint" }, "Lets the bottom half (and badge) unclip without taking the lanyard off."),
+        tiles("buckle", CFG.buckles)),
     },
   ];
 
