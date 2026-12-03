@@ -58,7 +58,9 @@
       breakaway: byId(CFG.breakaways, state.breakaway),
       endFinish: byId(CFG.endFinishes, state.endFinish),
       adjuster: byId(CFG.adjusters, state.adjuster),
-      buckle: byId(CFG.buckles, state.buckle),
+      // A buckle combo hook has its own detachable buckle, so the separate one isn't drawn.
+      buckle: (findAttachment(state.attachment) || {}).group?.includesBuckle ? null : byId(CFG.buckles, state.buckle),
+      attachment: findAttachment(state.attachment),
     };
   };
 
@@ -388,7 +390,7 @@
       id: "attachment",
       title: "Hook & attachment",
       summary: () => { const a = findAttachment(state.attachment); return a ? a.code : "None"; },
-      // Plain HTML for now (no styling, not drawn on the preview yet).
+      // Plain HTML for now (no styling). Only options with a box are drawn; the rest are greyed out.
       body: () => {
         const g = byId(CFG.attachmentGroups, state.attachGroup);
         const opts = [{ id: "none", name: "No attachment" }, ...g.items];
@@ -402,7 +404,7 @@
           h("fieldset", {}, h("legend", {}, g.name), opts.map((o) =>
             h("label", {},
               h("input", { type: "radio", name: "attachment", value: o.id, checked: o.id === state.attachment,
-                onchange: () => set({ attachment: o.id }) }), " ",
+                disabled: o.id !== "none" && !o.box, onchange: () => set({ attachment: o.id }) }), " ",
               o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
               o.name, o.code ? ` (${o.code})` : "", h("br")))));
       },

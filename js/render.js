@@ -211,6 +211,21 @@
     };
   }
 
+  // Hook & attachment: the product photo hangs from the end finish (or strap end), its top
+  // tucked under it. Photos share one real-world scale (~118px per inch), a little larger
+  // for wider straps. Mirrored on the back view.
+  function attachmentSvg(a, inches, yAt, back) {
+    if (!a || !a.box) return null;
+    const [iw, ih, left, top, right, bottom] = a.box;
+    const k = (U / 118) * (0.92 + 0.12 * inches);
+    const y0 = yAt - 13 * k;
+    const flip = back ? ` transform="translate(${2 * CX} 0) scale(-1 1)"` : "";
+    return {
+      svg: `<g${flip}><image href="${a.img}" x="${CX - ((left + right) / 2) * k}" y="${y0 - top * k}" width="${iw * k}" height="${ih * k}"/></g>`,
+      bottom: y0 + (bottom - top) * k,
+    };
+  }
+
   function renderLanyard(s) {
     const w = s.width.inches * U;
     const tex = TEXTURES[s.material.texture];
@@ -232,9 +247,11 @@
     const endW = buckle ? buckle.endW : w;
     const crimp = endFinishSvg(s.endFinish, endW, chainY);
     const hookTop = crimp.svg ? crimp.bottom - 4 : chainY + 4;
+    const att = attachmentSvg(s.attachment, s.width.inches, crimp.svg ? crimp.bottom : chainY, s.side === "back");
     // Taller drawing when the hardware runs past the usual bottom.
-    const H = Math.max(760, Math.ceil(hookTop + 110));
-    const hook = `
+    const H = Math.max(760, Math.ceil(att ? att.bottom + 30 : hookTop + 110));
+    // No attachment: nothing. Not wired yet (no box): the simple drawn hook.
+    const hook = att || !s.attachment ? "" : `
       <g class="hw" fill="none" stroke-linecap="round">
         <ellipse cx="${CX}" cy="${hookTop + 10}" rx="${endW * 0.55}" ry="10" stroke="#9aa3ae" stroke-width="4"/>
         <rect x="${CX - 9}" y="${hookTop + 18}" width="18" height="16" rx="4" fill="#b9c1ca" stroke="#8a939e" stroke-width="1.5"/>
@@ -254,6 +271,7 @@
           </filter>
         </defs>
         <g filter="url(#drop)">
+          ${att ? att.svg : ""}
           ${buckle ? buckle.img + buckle.stub : ""}
           <g mask="url(#strap-shape)">${design.body}${strapImprint(s.imprint, legs, w)}</g>
           ${band("url(#tex)", `opacity="${tex.opacity}" style="mix-blend-mode:multiply"`)}
