@@ -19,7 +19,7 @@ npx serve .
 - [x] Safety breakaway: 7 picture tiles styled like the design; all 7 work (drawn at the back of the neck); hovering a tile previews it
 - [x] Fittings: picture tiles styled like the design; End finish (crimp at the strap end) and Slider or bead (just above the join) both work, with hover preview
 - [x] Detachable buckle: 4 picture tiles styled like the design, with hover preview; all work (buckle drawn at the strap end, short strap piece below it down to the end finish and hook)
-- [ ] Hook & attachment: plain HTML (7 types, 45 hooks/clips with photos). All 45 work (drawn on the preview, hanging from the end finish). A buckle combo hides the separate detachable buckle on the preview.
+- [ ] Hook & attachment: half styled (hint + Type chips like the design; hook list still plain radios). 7 types, 45 hooks/clips with photos. All 45 work (drawn on the preview, hanging from the end finish). A buckle combo hides the separate detachable buckle on the preview.
 - [ ] Badge holder & add-ons
 - [ ] Worn view
 - [ ] Quote form, share link, PDF proof

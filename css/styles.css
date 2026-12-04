@@ -198,6 +198,13 @@ img { max-width: 100%; }
 .step-body .segmented-sm button { padding: 6px 13px; font-size: 12.5px; }
 .step-body .side-tabs .segmented { background: var(--accent-soft); }
 
+/* type chips (hook & attachment) */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line-2); background: #fff; border-radius: 99px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+.chip:hover { border-color: #c3c9d3; }
+.chip.is-selected { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip-count { font-size: 11px; opacity: .55; }
+
 /* option tiles (safety breakaway) */
 .hint + .tiles { margin-top: 12px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }

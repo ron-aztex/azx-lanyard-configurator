@@ -390,17 +390,17 @@
       id: "attachment",
       title: "Hook & attachment",
       summary: () => { const a = findAttachment(state.attachment); return a ? a.code : "None"; },
-      // Plain HTML for now (no styling). All options are drawn (each has a box in config.js).
+      // Hint and Type chips are styled like the design; the hook list is still plain HTML.
+      // All options are drawn (each has a box in config.js).
       body: () => {
         const g = byId(CFG.attachmentGroups, state.attachGroup);
         const opts = [{ id: "none", name: "No attachment" }, ...g.items];
-        return h("div", {},
-          h("p", {}, "The hook or clip at the bottom of the lanyard. Pick a type, then the one you want."),
-          h("fieldset", {}, h("legend", {}, "Type"), CFG.attachmentGroups.map((o) =>
-            h("label", {},
-              h("input", { type: "radio", name: "attachGroup", value: o.id, checked: o.id === g.id,
-                onchange: () => set({ attachGroup: o.id }) }), " ",
-              o.name, ` (${o.items.length})`, h("br")))),
+        return h("div", { class: "stack" },
+          h("p", { class: "hint" }, "The hook or clip at the bottom of the lanyard. Pick a type, then the one you want."),
+          h("div", { class: "chips", role: "group", "aria-label": "Type" }, CFG.attachmentGroups.map((o) =>
+            h("button", { type: "button", class: "chip" + (o.id === g.id ? " is-selected" : ""), "aria-pressed": String(o.id === g.id),
+              onclick: () => set({ attachGroup: o.id }) },
+              o.name, h("span", { class: "chip-count" }, String(o.items.length))))),
           h("fieldset", {}, h("legend", {}, g.name), opts.map((o) =>
             h("label", {},
               h("input", { type: "radio", name: "attachment", value: o.id, checked: o.id === state.attachment,
