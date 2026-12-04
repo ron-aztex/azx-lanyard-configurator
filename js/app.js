@@ -390,7 +390,7 @@
       id: "attachment",
       title: "Hook & attachment",
       summary: () => { const a = findAttachment(state.attachment); return a ? a.code : "None"; },
-      // Plain HTML for now (no styling). Only options with a box are drawn; the rest are greyed out.
+      // Plain HTML for now (no styling). All options are drawn (each has a box in config.js).
       body: () => {
         const g = byId(CFG.attachmentGroups, state.attachGroup);
         const opts = [{ id: "none", name: "No attachment" }, ...g.items];
