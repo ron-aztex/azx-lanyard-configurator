@@ -390,23 +390,16 @@
       id: "attachment",
       title: "Hook & attachment",
       summary: () => { const a = findAttachment(state.attachment); return a ? a.code : "None"; },
-      // Hint and Type chips are styled like the design; the hook list is still plain HTML.
-      // All options are drawn (each has a box in config.js).
+      // Type chips pick which group's hooks show as tiles; every hook is drawn on the preview.
       body: () => {
         const g = byId(CFG.attachmentGroups, state.attachGroup);
-        const opts = [{ id: "none", name: "No attachment" }, ...g.items];
         return h("div", { class: "stack" },
-          h("p", { class: "hint" }, "The hook or clip at the bottom of the lanyard. Pick a type, then the one you want."),
+          h("p", { class: "hint" }, "Hover a hook to try it on the preview."),
           h("div", { class: "chips", role: "group", "aria-label": "Type" }, CFG.attachmentGroups.map((o) =>
             h("button", { type: "button", class: "chip" + (o.id === g.id ? " is-selected" : ""), "aria-pressed": String(o.id === g.id),
               onclick: () => set({ attachGroup: o.id }) },
               o.name, h("span", { class: "chip-count" }, String(o.items.length))))),
-          h("fieldset", {}, h("legend", {}, g.name), opts.map((o) =>
-            h("label", {},
-              h("input", { type: "radio", name: "attachment", value: o.id, checked: o.id === state.attachment,
-                disabled: o.id !== "none" && !o.box, onchange: () => set({ attachment: o.id }) }), " ",
-              o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
-              o.name, o.code ? ` (${o.code})` : "", h("br")))));
+          tiles("attachment", [{ id: "none", name: "No attachment" }, ...g.items]));
       },
     },
   ];
