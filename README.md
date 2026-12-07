@@ -20,7 +20,7 @@ npx serve .
 - [x] Fittings: picture tiles styled like the design; End finish (crimp at the strap end) and Slider or bead (just above the join) both work, with hover preview
 - [x] Detachable buckle: 4 picture tiles styled like the design, with hover preview; all work (buckle drawn at the strap end, short strap piece below it down to the end finish and hook)
 - [x] Hook & attachment: styled like the design (Type chips + picture tiles with hover preview); 7 types, all 45 hooks/clips drawn on the preview, hanging from the end finish. A buckle combo hides the separate detachable buckle on the preview.
-- [ ] Badge holder & add-ons
+- [ ] Badge holder & add-ons: plain HTML (5 types, 19 add-ons with photos; picking updates the summary; "choose a hook first" when there's no attachment; badge upload field shown for holders but not wired up; not drawn on the preview yet)
 - [ ] Worn view
 - [ ] Quote form, share link, PDF proof
 

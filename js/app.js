@@ -8,6 +8,8 @@
   const byId = (list, id) => list.find((x) => x.id === id) || list[0];
   const allAttachments = CFG.attachmentGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g })));
   const findAttachment = (id) => allAttachments.find((a) => a.id === id) || null;
+  const allAddons = CFG.addonGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g })));
+  const findAddon = (id) => allAddons.find((a) => a.id === id) || null;
 
   const state = {
     material: CFG.defaults.material,
@@ -25,6 +27,8 @@
     buckle: "none",
     attachment: "yjh",
     attachGroup: "jhook",
+    addon: "none",
+    addonGroup: "badge",
     // Imprint: "Print on", the imprint type, text and logo are wired up so far.
     sides: "one",
     front: { mode: "text", text: "YOUR BRAND", font: "arial", bold: true, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
@@ -400,6 +404,37 @@
               onclick: () => set({ attachGroup: o.id }) },
               o.name, h("span", { class: "chip-count" }, String(o.items.length))))),
           tiles("attachment", [{ id: "none", name: "No attachment" }, ...g.items]));
+      },
+    },
+    {
+      id: "addon",
+      title: "Badge holder & add-ons",
+      // Add-ons hang from the hook, so there is none without one.
+      summary: () => { const a = state.attachment === "none" ? null : findAddon(state.addon); return a ? a.code : "None"; },
+      // Plain HTML for now (no styling, not drawn on the preview yet; the badge upload isn't wired up).
+      body: () => {
+        if (state.attachment === "none") return h("p", {}, "Choose a hook or clip first. Add-ons hang from the attachment.");
+        const g = byId(CFG.addonGroups, state.addonGroup);
+        const addon = findAddon(state.addon);
+        const opts = [{ id: "none", name: "No add-on" }, ...g.items];
+        return h("div", {},
+          h("fieldset", {}, h("legend", {}, "Type"), CFG.addonGroups.map((o) =>
+            h("label", {},
+              h("input", { type: "radio", name: "addonGroup", value: o.id, checked: o.id === g.id,
+                onchange: () => set({ addonGroup: o.id }) }), " ",
+              o.name, ` (${o.items.length})`, h("br")))),
+          h("fieldset", {}, h("legend", {}, g.name), opts.map((o) =>
+            h("label", {},
+              h("input", { type: "radio", name: "addon", value: o.id, checked: o.id === state.addon,
+                onchange: () => set({ addon: o.id }) }), " ",
+              o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
+              o.name, o.code ? ` (${o.code})` : "", h("br")))),
+          addon && addon.group.cardMode
+            ? h("fieldset", {}, h("legend", {}, "See your badge in it (optional)"),
+                h("label", {}, "Upload your badge or ID card design ",
+                  h("input", { type: "file", accept: "image/png,image/jpeg,image/webp" })),
+                h("p", {}, "We'll show it inside the holder. It isn't printed unless you ask."))
+            : null);
       },
     },
   ];

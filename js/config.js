@@ -164,6 +164,56 @@ window.LANYARD_CONFIG = {
     },
   ],
 
+  // Badge holder & add-ons step: hangs from the hook. Options grouped by type.
+  // cardMode: where a client's uploaded badge design is drawn.
+  //   "under" = behind clear vinyl, "over" = printed on the card itself, omitted = not shown
+  addonGroups: [
+    {
+      id: "badge", name: "Badge holders", cardMode: "under",
+      items: [
+        { id: "badgeh-333", code: "BADGEH-333", name: "Badge holder, vertical",     img: "assets/addons/badgeh-333.png" },
+        { id: "badgeh-422", code: "BADGEH-422", name: "Badge holder, slim vertical", img: "assets/addons/badgeh-422.png" },
+        { id: "badgeh-355", code: "BADGEH-355", name: "Badge holder, horizontal",   img: "assets/addons/badgeh-355.png" },
+        { id: "badgeh-450", code: "BADGEH-450", name: "Badge holder, large horizontal", img: "assets/addons/badgeh-450.png" },
+        { id: "badgeh-555", code: "BADGEH-555", name: "Badge holder, wide",         img: "assets/addons/badgeh-555.png" },
+      ],
+    },
+    {
+      id: "card", name: "Card holders", cardMode: "under",
+      items: [
+        { id: "card",  code: "CARD",  name: "Rigid card holder, horizontal", img: "assets/addons/card.png" },
+        { id: "cardp", code: "CARDP", name: "Rigid card holder, vertical",   img: "assets/addons/cardp.png" },
+      ],
+    },
+    {
+      id: "pass", name: "PVC passes", cardMode: "over",
+      items: [
+        { id: "pass23gc",    code: "PASS23GC",    name: "Pass 2×3, GC",    img: "assets/addons/pass23gc.png" },
+        { id: "pass23rp-5",  code: "PASS23RP-5",  name: "Pass 2×3, RP-5",  img: "assets/addons/pass23rp-5.png" },
+        { id: "pass23rp-10", code: "PASS23RP-10", name: "Pass 2×3, RP-10", img: "assets/addons/pass23rp-10.png" },
+        { id: "pass34gc",    code: "PASS34GC",    name: "Pass 3×4, GC",    img: "assets/addons/pass34gc.png" },
+        { id: "pass34rp-5",  code: "PASS34RP-5",  name: "Pass 3×4, RP-5",  img: "assets/addons/pass34rp-5.png" },
+        { id: "pass34rp-10", code: "PASS34RP-10", name: "Pass 3×4, RP-10", img: "assets/addons/pass34rp-10.png" },
+        { id: "pass35gc",    code: "PASS35GC",    name: "Pass 3×5, GC",    img: "assets/addons/pass35gc.png" },
+        { id: "pass35rp-5",  code: "PASS35RP-5",  name: "Pass 3×5, RP-5",  img: "assets/addons/pass35rp-5.png" },
+        { id: "pass35rp-10", code: "PASS35RP-10", name: "Pass 3×5, RP-10", img: "assets/addons/pass35rp-10.png" },
+      ],
+    },
+    {
+      id: "event", name: "Event pouches", cardMode: "under",
+      items: [
+        { id: "grand-prix", code: "GRAND-PRIX", name: "Grand Prix pouch", img: "assets/addons/grand-prix.png" },
+        { id: "pit-pass",   code: "PIT-PASS",   name: "Pit Pass pouch",   img: "assets/addons/pit-pass.png" },
+      ],
+    },
+    {
+      id: "clip", name: "Clips",
+      items: [
+        { id: "gov-clip", code: "GOV-CLIP", name: "Gov clip", img: "assets/addons/gov-clip.png" },
+      ],
+    },
+  ],
+
   widths: [
     { id: "3-8", label: '3/8"', inches: 0.375 },
     { id: "1-2", label: '1/2"', inches: 0.5 },
