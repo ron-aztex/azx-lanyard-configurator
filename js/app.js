@@ -435,7 +435,8 @@
     },
     {
       id: "addon",
-      title: "Badge holder & add-ons",
+      // Non-breaking hyphen (\u2011) so a narrow screen wraps before "add-ons", not inside it.
+      title: "Badge holder & add\u2011ons",
       // Add-ons hang from the hook, so there is none without one.
       summary: () => { const a = state.attachment === "none" ? null : findAddon(state.addon); return a ? a.code : "None"; },
       // Styled like the design: Type chips, picture tiles (with hover preview) and the badge drop zone.
