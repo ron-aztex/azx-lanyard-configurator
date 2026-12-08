@@ -25,3 +25,7 @@ npx serve .
 - [ ] Quote form, share link, PDF proof
 
 Options live in `js/config.js`; the preview drawing is in `js/render.js`.
+
+## Deploying
+
+Every push to `main` deploys to Vercel production through GitHub Actions (`.github/workflows/deploy.yml`), so it works even when the local network can't reach Vercel. It needs a `VERCEL_TOKEN` repo secret. A deploy can also be started by hand from the repo's Actions tab (Deploy to Vercel → Run workflow).
