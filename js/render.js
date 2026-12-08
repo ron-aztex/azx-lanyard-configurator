@@ -222,8 +222,35 @@
     const flip = back ? ` transform="translate(${2 * CX} 0) scale(-1 1)"` : "";
     return {
       svg: `<g${flip}><image href="${a.img}" x="${CX - ((left + right) / 2) * k}" y="${y0 - top * k}" width="${iw * k}" height="${ih * k}"/></g>`,
+      top: y0,
       bottom: y0 + (bottom - top) * k,
     };
+  }
+
+  // Badge holder / add-on: hangs from the bottom of the hook (overlapping a clip's jaw a little
+  // more), drawn about 1:1 from the photo. Not mirrored on the back so a badge stays readable.
+  // card: the client's badge design, shown in the holder's window ("under" = behind clear vinyl,
+  // "over" = printed on the pass itself).
+  function addonSvg(o, card, att, grip) {
+    if (!o || !o.box || !att) return null;
+    const [iw, ih, left, top, right, bottom] = o.box;
+    const k = 1;
+    const y0 = att.bottom - (grip === "clip" ? (att.bottom - att.top) * 0.24 : 7);
+    const img = `<image href="${o.img}" x="${CX - ((left + right) / 2) * k}" y="${y0 - top * k}" width="${iw * k}" height="${ih * k}"/>`;
+    const vw = (right - left) * k, vh = (bottom - top) * k;
+    const mode = o.group.cardMode;
+    let svg = img;
+    if (card && mode) {
+      // Window where the badge shows, as fractions of the visible area [left, top, right, bottom].
+      const win = mode === "over" ? [0.05, 0.17, 0.05, 0.05] : [0.1, 0.2, 0.1, 0.07];
+      const x = CX - vw / 2 + vw * win[0], y = y0 + vh * win[1];
+      const cw = vw * (1 - win[0] - win[2]), ch = vh * (1 - win[1] - win[3]);
+      const pic = `<clipPath id="card-clip"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="3"/></clipPath>
+        <image href="${card}" x="${x}" y="${y}" width="${cw}" height="${ch}" preserveAspectRatio="xMidYMid slice" clip-path="url(#card-clip)"/>`;
+      // Clear holders: badge on top, then a faint copy of the vinyl over it for sheen.
+      svg = mode === "over" ? img + pic : img + pic + `<g opacity="0.4">${img}</g>`;
+    }
+    return { svg, bottom: y0 + vh };
   }
 
   function renderLanyard(s) {
@@ -248,8 +275,9 @@
     const crimp = endFinishSvg(s.endFinish, endW, chainY);
     const hookTop = crimp.svg ? crimp.bottom - 4 : chainY + 4;
     const att = attachmentSvg(s.attachment, s.width.inches, crimp.svg ? crimp.bottom : chainY, s.side === "back");
+    const add = addonSvg(s.addon, s.card, att, s.attachment && (s.attachment.grip || s.attachment.group.grip));
     // Taller drawing when the hardware runs past the usual bottom.
-    const H = Math.max(760, Math.ceil(att ? att.bottom + 30 : hookTop + 110));
+    const H = Math.max(760, Math.ceil(add ? add.bottom + 30 : att ? att.bottom + 30 : hookTop + 110));
     // No attachment: nothing. Not wired yet (no box): the simple drawn hook.
     const hook = att || !s.attachment ? "" : `
       <g class="hw" fill="none" stroke-linecap="round">
@@ -271,6 +299,7 @@
           </filter>
         </defs>
         <g filter="url(#drop)">
+          ${add ? add.svg : ""}
           ${att ? att.svg : ""}
           ${buckle ? buckle.img + buckle.stub : ""}
           <g mask="url(#strap-shape)">${design.body}${strapImprint(s.imprint, legs, w)}</g>

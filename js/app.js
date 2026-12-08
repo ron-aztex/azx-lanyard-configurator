@@ -29,6 +29,8 @@
     attachGroup: "jhook",
     addon: "none",
     addonGroup: "badge",
+    card: null, // the client's badge design (data URL), shown inside holders
+    cardName: "",
     // Imprint: "Print on", the imprint type, text and logo are wired up so far.
     sides: "one",
     front: { mode: "text", text: "YOUR BRAND", font: "arial", bold: true, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
@@ -65,6 +67,11 @@
       // A buckle combo hook has its own detachable buckle, so the separate one isn't drawn.
       buckle: (findAttachment(state.attachment) || {}).group?.includesBuckle ? null : byId(CFG.buckles, state.buckle),
       attachment: findAttachment(state.attachment),
+      // Add-ons hang from the hook, so none without one; the badge only shows in holders.
+      ...(() => {
+        const addon = state.attachment !== "none" && state.addon !== "none" ? findAddon(state.addon) : null;
+        return { addon, card: addon && addon.group.cardMode ? state.card : null };
+      })(),
     };
   };
 
@@ -179,6 +186,26 @@
       URL.revokeObjectURL(url);
       set({ photo: c.toDataURL("image/jpeg", 0.88), photoAspect: c.width / c.height, photoName: file.name });
     };
+    img.src = url;
+  }
+
+  // Badge design shown inside the holder: shrunk to 900px so the preview stays light.
+  function loadCard(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { alert("Please choose an image file (PNG, JPG or WebP)."); return; }
+    if (file.size > 10 * 1024 * 1024) { alert("That file is over 10 MB. Please use a smaller version."); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      set({ card: c.toDataURL("image/jpeg", 0.88), cardName: file.name });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); alert("We couldn't read that image. Try a PNG or JPG."); };
     img.src = url;
   }
 
@@ -411,7 +438,7 @@
       title: "Badge holder & add-ons",
       // Add-ons hang from the hook, so there is none without one.
       summary: () => { const a = state.attachment === "none" ? null : findAddon(state.addon); return a ? a.code : "None"; },
-      // Plain HTML for now (no styling, not drawn on the preview yet; the badge upload isn't wired up).
+      // Plain HTML for now (no styling). The add-on is drawn under the hook, with the badge upload inside holders.
       body: () => {
         if (state.attachment === "none") return h("p", {}, "Choose a hook or clip first. Add-ons hang from the attachment.");
         const g = byId(CFG.addonGroups, state.addonGroup);
@@ -432,7 +459,10 @@
           addon && addon.group.cardMode
             ? h("fieldset", {}, h("legend", {}, "See your badge in it (optional)"),
                 h("label", {}, "Upload your badge or ID card design ",
-                  h("input", { type: "file", accept: "image/png,image/jpeg,image/webp" })),
+                  h("input", { type: "file", accept: "image/png,image/jpeg,image/webp",
+                    onchange: (e) => { loadCard(e.target.files[0]); e.target.value = ""; } })),
+                state.card ? h("p", {}, "Uploaded: " + state.cardName + " ",
+                  h("button", { type: "button", onclick: () => set({ card: null, cardName: "" }) }, "Remove")) : null,
                 h("p", {}, "We'll show it inside the holder. It isn't printed unless you ask."))
             : null);
       },
