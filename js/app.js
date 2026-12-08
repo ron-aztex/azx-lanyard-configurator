@@ -438,32 +438,24 @@
       title: "Badge holder & add-ons",
       // Add-ons hang from the hook, so there is none without one.
       summary: () => { const a = state.attachment === "none" ? null : findAddon(state.addon); return a ? a.code : "None"; },
-      // Plain HTML for now (no styling). The add-on is drawn under the hook, with the badge upload inside holders.
+      // Styled like the design: Type chips, picture tiles (with hover preview) and the badge drop zone.
       body: () => {
-        if (state.attachment === "none") return h("p", {}, "Choose a hook or clip first. Add-ons hang from the attachment.");
+        if (state.attachment === "none") return h("p", { class: "hint" }, "Choose a hook or clip first. Add-ons hang from the attachment.");
         const g = byId(CFG.addonGroups, state.addonGroup);
         const addon = findAddon(state.addon);
-        const opts = [{ id: "none", name: "No add-on" }, ...g.items];
-        return h("div", {},
-          h("fieldset", {}, h("legend", {}, "Type"), CFG.addonGroups.map((o) =>
-            h("label", {},
-              h("input", { type: "radio", name: "addonGroup", value: o.id, checked: o.id === g.id,
-                onchange: () => set({ addonGroup: o.id }) }), " ",
-              o.name, ` (${o.items.length})`, h("br")))),
-          h("fieldset", {}, h("legend", {}, g.name), opts.map((o) =>
-            h("label", {},
-              h("input", { type: "radio", name: "addon", value: o.id, checked: o.id === state.addon,
-                onchange: () => set({ addon: o.id }) }), " ",
-              o.img ? h("img", { src: o.img, alt: "", width: "120" }) : null, " ",
-              o.name, o.code ? ` (${o.code})` : "", h("br")))),
+        return h("div", { class: "stack" },
+          h("div", { class: "chips", role: "group", "aria-label": "Type" }, CFG.addonGroups.map((o) =>
+            h("button", { type: "button", class: "chip" + (o.id === g.id ? " is-selected" : ""), "aria-pressed": String(o.id === g.id),
+              onclick: () => set({ addonGroup: o.id }) },
+              o.name, h("span", { class: "chip-count" }, String(o.items.length))))),
+          tiles("addon", [{ id: "none", name: "No add-on" }, ...g.items]),
           addon && addon.group.cardMode
-            ? h("fieldset", {}, h("legend", {}, "See your badge in it (optional)"),
-                h("label", {}, "Upload your badge or ID card design ",
-                  h("input", { type: "file", accept: "image/png,image/jpeg,image/webp",
-                    onchange: (e) => { loadCard(e.target.files[0]); e.target.value = ""; } })),
-                state.card ? h("p", {}, "Uploaded: " + state.cardName + " ",
-                  h("button", { type: "button", onclick: () => set({ card: null, cardName: "" }) }, "Remove")) : null,
-                h("p", {}, "We'll show it inside the holder. It isn't printed unless you ask."))
+            ? h("div", { class: "field" }, h("span", {}, "See your badge in it (optional)"),
+                upload({ id: "card-input", label: "Upload your badge or ID card design",
+                  hint: "We'll show it inside the holder. It isn't printed unless you ask.",
+                  accept: "image/png,image/jpeg,image/webp",
+                  current: state.card, currentName: state.cardName, onFile: loadCard,
+                  onRemove: () => set({ card: null, cardName: "" }) }))
             : null);
       },
     },
