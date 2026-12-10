@@ -11,7 +11,9 @@
   const allAddons = CFG.addonGroups.flatMap((g) => g.items.map((it) => ({ ...it, group: g })));
   const findAddon = (id) => allAddons.find((a) => a.id === id) || null;
 
-  const state = {
+  // A quote can hold several versions (e.g. staff and visitor colours). `state` is the one being edited.
+  const newVersion = (n) => ({
+    label: "Version " + n,
     material: CFG.defaults.material,
     width: CFG.defaults.width,
     length: CFG.defaults.length,
@@ -36,8 +38,18 @@
     sides: "one",
     front: { mode: "text", text: "YOUR BRAND", font: "arial", bold: true, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
     back: { mode: "text", text: "www.yourbrand.com", font: "arial", bold: false, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
-  };
-  const ui = { side: "front", editSide: "front", zoom: 1 };
+  });
+  let versions = [newVersion(1)];
+  let active = 0;
+  let state = versions[0];
+  const ui = { side: "front", editSide: "front", zoom: 1, form: {}, quoteSent: null, msg: "" };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  // Run fn with another version as `state` (for its spec rows, proof page...).
+  function withVersion(v, fn) {
+    const prev = state;
+    state = v;
+    try { return fn(); } finally { state = prev; }
+  }
 
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
@@ -113,7 +125,8 @@
     return rows;
   }
 
-  function specRows() {
+  function specRows(v) {
+    if (v && v !== state) return withVersion(v, () => specRows());
     const s = resolved();
     const rows = [
       ["Material", s.material.name],
@@ -165,6 +178,310 @@
   function fmtMoney(n, cur) {
     try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(n); }
     catch { return cur + " " + n.toFixed(2); }
+  }
+
+  function addVersion() {
+    const v = clone(state);
+    v.label = "Version " + (versions.length + 1);
+    versions.push(v);
+    switchVersion(versions.length - 1);
+    ui.msg = v.label + " added as a copy. Change anything you like.";
+    render();
+  }
+  function removeVersion(i) {
+    if (!confirm(`Remove ${versions[i].label}? Its design will be deleted.`)) return;
+    versions.splice(i, 1);
+    active = Math.min(active, versions.length - 1);
+    state = versions[active];
+    render();
+  }
+  function switchVersion(i) {
+    active = i;
+    state = versions[i];
+    ui.editSide = "front";
+    setSide("front");
+    render();
+  }
+
+  const totalQty = () => versions.reduce((n, v) => n + Number(v.quantity), 0);
+  const specText = () => versions.map((v) => (versions.length > 1 ? `== ${v.label} ==\n` : "") + specRows(v).map(([k, val]) => `${k}: ${val}`).join("\n")).join("\n\n");
+  function makeRef() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `LY-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  }
+  // Message line in the Quantity & quote step (plain stand-in for a toast).
+  function say(msg) {
+    ui.msg = msg;
+    const el = $("#quote-msg");
+    if (el) el.textContent = msg;
+  }
+
+  // ---------- Share link (uploaded images are left out) ----------
+  const stripImages = (v) => {
+    const c = clone(v);
+    c.photo = null; c.card = null;
+    for (const k of ["front", "back"]) c[k].logo = null;
+    return c;
+  };
+  function shareUrl() {
+    const json = JSON.stringify({ v: 2, versions: versions.map(stripImages) });
+    const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return location.href.split("#")[0] + "#d=" + b64;
+  }
+  function readShare() {
+    const m = location.hash.match(/#d=([\w-]+)/);
+    if (!m) return;
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+      const list = Array.isArray(data.versions) ? data.versions : [data];
+      if (!list.length) return;
+      versions = list.map((d, i) => {
+        const v = newVersion(i + 1);
+        Object.assign(v, d, { front: { ...v.front, ...d.front }, back: { ...v.back, ...d.back } });
+        const att = findAttachment(v.attachment); if (att) v.attachGroup = att.group.id;
+        const add = findAddon(v.addon); if (add) v.addonGroup = add.group.id;
+        return v;
+      });
+      active = 0;
+      state = versions[0];
+    } catch (_) { /* bad link: keep the defaults */ }
+  }
+  async function copyLink() {
+    const url = shareUrl();
+    try { await navigator.clipboard.writeText(url); say("Link copied. Uploaded images aren't included in links."); }
+    catch { say("Couldn't copy automatically. Here's the link: " + url); }
+  }
+
+  // ---------- PDF proof (jsPDF, loaded when first needed) ----------
+  const dataCache = new Map();
+  async function inlineImages(svg) {
+    const hrefs = [...new Set([...svg.matchAll(/href="(assets\/[^"]+)"/g)].map((m) => m[1]))];
+    for (const href of hrefs) {
+      if (!dataCache.has(href)) {
+        const blob = await (await fetch(href)).blob();
+        dataCache.set(href, await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); }));
+      }
+      svg = svg.split(`href="${href}"`).join(`href="${dataCache.get(href)}"`);
+    }
+    return svg;
+  }
+  const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+  // One version drawn on one side, as a JPEG fitted into maxW × maxH at 2x.
+  async function renderPng(v, side, maxW, maxH, bg) {
+    const s = withVersion(v, () => {
+      const prev = ui.side;
+      ui.side = side;
+      try { return resolved(); } finally { ui.side = prev; }
+    });
+    // Parse it the way the preview does, then write strict SVG (an <img> rejects repeated attributes).
+    const holder = document.createElement("div");
+    holder.innerHTML = window.LanyardRender.renderLanyard(s);
+    const svg = new XMLSerializer().serializeToString(holder.firstElementChild);
+    const vb = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+    const img = await loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(await inlineImages(svg)));
+    const k = Math.min(maxW / vb[2], maxH / vb[3]) * 2;
+    const c = document.createElement("canvas");
+    c.width = Math.round(vb[2] * k); c.height = Math.round(vb[3] * k);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return { url: c.toDataURL("image/jpeg", 0.9), w: c.width / 2, h: c.height / 2 };
+  }
+
+  let jsPdfPromise;
+  function loadJsPdf() {
+    if (window.jspdf) return Promise.resolve(window.jspdf);
+    jsPdfPromise = jsPdfPromise || new Promise((res, rej) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+      sc.onload = () => res(window.jspdf);
+      sc.onerror = () => { jsPdfPromise = null; rej(new Error("jsPDF failed to load")); };
+      document.head.append(sc);
+    });
+    return jsPdfPromise;
+  }
+  const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+  // A landscape letter page per version: previews, spec table, colours, artwork and a sign-off line.
+  async function proofPdfBlob(ref, contact) {
+    const { jsPDF } = await loadJsPdf();
+    const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "letter", compress: true });
+    const W = 792, H = 612, M = 36;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#e4002b";
+
+    for (let i = 0; i < versions.length; i++) {
+      const v = versions[i];
+      const s = withVersion(v, resolved);
+      if (i) doc.addPage();
+
+      doc.setFillColor(...hexRgb(accent)); doc.rect(0, 0, W, 6, "F");
+      doc.setTextColor(15, 23, 42); doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+      doc.text(CFG.brand.company.toUpperCase(), M, M + 6);
+      doc.setFontSize(20); doc.text("Lanyard proof" + (versions.length > 1 ? `: ${v.label}` : ""), M, M + 30);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(100, 116, 139);
+      doc.text(`Reference ${ref}   ·   ${new Date().toLocaleDateString()}   ·   Page ${i + 1} of ${versions.length}`, M, M + 46);
+      if (contact && contact.company) doc.text(`Prepared for ${contact.company}`, W - M, M + 6, { align: "right" });
+
+      // Previews: front, plus the back when both sides are printed.
+      const top = M + 64, panelH = H - top - 92, panelW = 330;
+      const shots = [["front", "Front"]];
+      if (v.sides !== "one") shots.push(["back", "Back"]);
+      const colW = (panelW - (shots.length - 1) * 8) / shots.length;
+      doc.setFillColor(242, 244, 247); doc.roundedRect(M, top, panelW, panelH, 8, 8, "F");
+      for (let j = 0; j < shots.length; j++) {
+        const [side, label] = shots[j];
+        const png = await renderPng(v, side, colW * 1.6, (panelH - 30) * 1.6, "#f2f4f7");
+        const k = Math.min(colW / png.w, (panelH - 30) / png.h);
+        const x = M + j * (colW + 8) + (colW - png.w * k) / 2;
+        doc.addImage(png.url, "JPEG", x, top + 10, png.w * k, png.h * k, undefined, "FAST");
+        doc.setFontSize(8); doc.setTextColor(100, 116, 139);
+        doc.text(label, M + j * (colW + 8) + colW / 2, top + panelH - 10, { align: "center" });
+      }
+
+      // Spec table
+      const x0 = M + panelW + 24, valX = x0 + 120, maxW = W - M - valX;
+      let y = top + 8;
+      doc.setFontSize(8.5);
+      specRows(v).forEach(([k, val], r) => {
+        const lines = doc.splitTextToSize(String(val), maxW);
+        const rowH = 5 + lines.length * 10;
+        if (r % 2 === 0) { doc.setFillColor(248, 250, 252); doc.rect(x0 - 6, y - 9, W - M - x0 + 6, rowH, "F"); }
+        doc.setFont("helvetica", "normal"); doc.setTextColor(100, 116, 139); doc.text(k, x0, y);
+        doc.setFont("helvetica", "bold"); doc.setTextColor(15, 23, 42); doc.text(lines, valX, y);
+        y += rowH;
+      });
+
+      // Colour swatches
+      y += 8;
+      const chips = [["Strap", v.strapColour]];
+      if (s.material.designs && !["solid", "photo"].includes(v.designStyle)) chips.push(["Second", v.colour2]);
+      if (v.front.mode !== "none") chips.push([v.sides === "different" ? "Front print" : "Print", v.front.colour]);
+      if (v.sides === "different" && v.back.mode !== "none") chips.push(["Back print", v.back.colour]);
+      let cx = x0;
+      doc.setFontSize(8);
+      chips.forEach(([label, hex]) => {
+        doc.setFillColor(...hexRgb(hex)); doc.setDrawColor(203, 213, 225); doc.roundedRect(cx, y, 22, 22, 3, 3, "FD");
+        doc.setTextColor(15, 23, 42); doc.setFont("helvetica", "bold"); doc.text(label, cx + 28, y + 9);
+        doc.setFont("helvetica", "normal"); doc.setTextColor(100, 116, 139); doc.text(hex.toUpperCase(), cx + 28, y + 19);
+        cx += 112;
+        if (cx > W - M - 100) { cx = x0; y += 28; }
+      });
+      y += cx === x0 ? 6 : 34;
+
+      // Uploaded artwork
+      const art = [["Logo", v.front.logo], ["Back logo", v.sides === "different" ? v.back.logo : null], ["Badge", s.card ? v.card : null]].filter(([, u]) => u);
+      let ax = x0;
+      for (const [label, url] of art) {
+        try {
+          const im = await loadImg(url);
+          const k = Math.min(110 / im.naturalWidth, 50 / im.naturalHeight);
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.naturalWidth * k * 3)); c.height = Math.max(1, Math.round(im.naturalHeight * k * 3));
+          const ctx = c.getContext("2d"); ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0, c.width, c.height);
+          if (y + 58 < H - 66) {
+            doc.setFontSize(8); doc.setTextColor(100, 116, 139); doc.text(label, ax, y);
+            doc.addImage(c.toDataURL("image/png"), "PNG", ax, y + 5, c.width / 3, c.height / 3);
+            ax += 130;
+          }
+        } catch (_) { /* skip an unreadable image */ }
+      }
+
+      // Approval footer
+      const fy = H - 64;
+      doc.setDrawColor(203, 213, 225); doc.line(M, fy, W - M, fy);
+      doc.setFontSize(9); doc.setTextColor(15, 23, 42); doc.setFont("helvetica", "bold");
+      doc.text("Approval", M, fy + 18);
+      doc.setFont("helvetica", "normal");
+      doc.text("Signature ______________________________     Name ______________________     Date ______________", M + 60, fy + 18);
+      doc.setFontSize(7.5); doc.setTextColor(148, 163, 184);
+      doc.text("Preview for illustration. Colours on screen and in print vary; final colours are matched to Pantone (PMS). Hardware shown is representative.", M, fy + 36);
+    }
+    return doc.output("blob");
+  }
+
+  async function downloadProof(e) {
+    const btn = e.currentTarget;
+    const ref = makeRef();
+    btn.disabled = true; btn.textContent = "Building proof...";
+    try {
+      const blob = await proofPdfBlob(ref, ui.form);
+      const a = h("a", { href: URL.createObjectURL(blob), download: `AZX-lanyard-proof-${ref}.pdf` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      say(`Proof downloaded (reference ${ref}).`);
+    } catch (err) {
+      console.error(err);
+      say("Sorry, the proof couldn't be generated. Please check your connection and try again.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Download PDF proof";
+    }
+  }
+
+  // ---------- Quote request ----------
+  function dataUrlToBlob(url) {
+    const [head, b64] = url.split(",");
+    const mime = (head.match(/:(.*?);/) || [])[1] || "application/octet-stream";
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  async function submitQuote(e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = Object.fromEntries(new FormData(form).entries());
+    const errors = [];
+    if (!data.name.trim()) errors.push("name");
+    if (!/^\S+@\S+\.\S+$/.test(data.email.trim())) errors.push("email");
+    form.querySelectorAll("input").forEach((i) => i.removeAttribute("aria-invalid"));
+    if (errors.length) {
+      errors.forEach((n) => form.elements[n].setAttribute("aria-invalid", "true"));
+      form.elements[errors[0]].focus();
+      say("Please add your " + errors.join(" and ") + ".");
+      return;
+    }
+    const ref = makeRef();
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true; btn.textContent = "Sending...";
+    const hasFiles = versions.some((v) => v.front.logo || v.back.logo || v.card || v.photo);
+    try {
+      if (CFG.quote.endpoint) {
+        const fd = new FormData();
+        fd.append("reference", ref);
+        Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+        fd.append("spec", specText());
+        fd.append("config", JSON.stringify({ v: 2, versions: versions.map(stripImages) }));
+        fd.append("shareLink", shareUrl());
+        const seen = new Set();
+        versions.forEach((v, i) => {
+          [["logo-front", v.front.logo, v.front.logoName], ["logo-back", v.back.logo, v.back.logoName], ["badge", v.card, v.cardName], ["background", v.photo, v.photoName]]
+            .forEach(([kind, url, name]) => {
+              if (!url || seen.has(url)) return;
+              seen.add(url);
+              fd.append(`v${i + 1}-${kind}`, dataUrlToBlob(url), name || kind + ".png");
+            });
+        });
+        try { fd.append("proof", await proofPdfBlob(ref, data), `${ref}.pdf`); } catch (_) { /* the proof is optional */ }
+        const res = await fetch(CFG.quote.endpoint, { method: "POST", body: fd });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        ui.quoteSent = { message: `Thanks ${data.name.split(" ")[0]}. Your reference is ${ref}. We'll be in touch at ${data.email} shortly.` };
+      } else if (CFG.quote.email) {
+        const body = `Quote request ${ref}\n\nName: ${data.name}\nCompany: ${data.company}\nEmail: ${data.email}\nPhone: ${data.phone}\nNeeded by: ${data.needed}\n\n${specText()}\n\nNotes: ${data.notes}\n\nDesign link: ${shareUrl()}` + (hasFiles ? "\n\n(Please attach your logo / artwork files to this email.)" : "");
+        window.location.href = `mailto:${CFG.quote.email}?subject=${encodeURIComponent("Lanyard quote request " + ref)}&body=${encodeURIComponent(body)}`;
+        ui.quoteSent = { message: `Your email app should now be open with the request ready to send (reference ${ref}).` + (hasFiles ? " Please attach your artwork files before sending." : "") };
+      } else {
+        ui.quoteSent = { demo: true, message: `The form worked (reference ${ref}), but no destination is set up yet. Set quote.endpoint or quote.email in js/config.js before going live.` };
+      }
+    } catch (err) {
+      btn.disabled = false; btn.textContent = "Send quote request";
+      say("Sorry, that didn't send. Please try again or download the PDF proof and email it to us.");
+      return;
+    }
+    ui.msg = "";
+    render();
   }
 
   // Segmented control: one pressed button out of a few short options.
@@ -533,21 +850,59 @@
     {
       id: "quote",
       title: "Quantity & quote",
-      summary: () => state.quantity.toLocaleString() + " pcs",
-      // Plain HTML, first half: quantity, the order summary and the price.
-      // Still to come: extra versions, PDF proof, share link and the quote request form.
+      summary: () => totalQty().toLocaleString() + " pcs" + (versions.length > 1 ? ` · ${versions.length} versions` : ""),
+      // Plain HTML for now: versions and quantities, the order summary, price, proof, share link and the quote form.
       body: () => {
         const price = estimatePrice();
-        return h("div", {},
-          h("label", {}, `Quantity (minimum ${minQty()}) `,
-            h("input", { type: "number", name: "quantity", min: String(minQty()), step: "50", value: String(state.quantity),
-              onchange: (e) => set({ quantity: Math.max(minQty(), Math.round(Number(e.target.value) || 0)) }) })),
+        const many = versions.length > 1;
+        const minFor = (v) => withVersion(v, minQty);
+        const wrap = h("div", {},
+          h("p", {}, many ? "Versions in this quote" : `Quantity (minimum ${minQty()})`),
+          h("ul", {}, versions.map((v, i) => h("li", {},
+            h("input", { name: "vname-" + i, value: v.label, "aria-label": "Version name",
+              oninput: (e) => { v.label = e.target.value; }, onchange: () => render() }), " ",
+            h("input", { type: "number", name: "quantity-" + i, min: String(minFor(v)), step: "50", value: String(v.quantity), "aria-label": "Quantity for " + v.label,
+              onchange: (e) => { v.quantity = Math.max(minFor(v), Math.round(Number(e.target.value) || 0)); render(); } }), " pcs ",
+            i === active ? h("strong", {}, "Editing") : h("button", { type: "button", onclick: () => switchVersion(i) }, "Edit"), " ",
+            many ? h("button", { type: "button", "aria-label": "Remove " + v.label, onclick: () => removeVersion(i) }, "Remove") : null))),
+          h("button", { type: "button", onclick: addVersion }, "+ Add another version (e.g. staff and visitor colours)"),
           h("h3", {}, "Your order"),
-          h("table", { border: "1" }, h("tbody", {}, specRows().map(([k, v]) => h("tr", {}, h("th", { align: "left" }, k), h("td", {}, v))))),
+          versions.map((v, i) => {
+            const table = h("table", { border: "1" }, h("tbody", {}, specRows(v).map(([k, val]) => h("tr", {}, h("th", { align: "left" }, k), h("td", {}, val)))));
+            return many ? h("details", { open: i === active }, h("summary", {}, v.label), table) : table;
+          }),
           price
             ? h("p", {}, "Estimated total: ", h("strong", {}, fmtMoney(price.total, price.currency)), " ",
                 `(${fmtMoney(price.unit, price.currency)} each` + (price.setup ? ` + ${fmtMoney(price.setup, price.currency)} setup` : "") + ")")
-            : h("p", {}, "Price: ", h("strong", {}, "Quote on request"), h("br"), "Send your design and we'll reply with pricing and a free digital proof."));
+            : h("p", {}, "Price: ", h("strong", {}, "Quote on request"), h("br"), "Send your design and we'll reply with pricing and a free digital proof."),
+          h("p", {},
+            h("button", { type: "button", onclick: downloadProof }, "Download PDF proof"), " ",
+            h("button", { type: "button", onclick: copyLink }, "Copy share link")),
+          h("p", { id: "quote-msg", role: "status" }, ui.msg));
+
+        if (ui.quoteSent) {
+          wrap.append(h("div", {},
+            h("p", {}, h("strong", {}, ui.quoteSent.demo ? "Demo mode: nothing was sent" : "Quote request sent")),
+            h("p", {}, ui.quoteSent.message),
+            h("button", { type: "button", onclick: () => { ui.quoteSent = null; render(); } }, "Start another request")));
+          return wrap;
+        }
+
+        const input = (name, label, type, required, autocomplete) =>
+          h("p", {}, h("label", {}, label + (required ? " *" : ""), h("br"),
+            h("input", { name, type, required, autocomplete, value: ui.form[name] || null })));
+        wrap.append(h("form", { novalidate: true, onsubmit: submitQuote,
+            oninput: (e) => { if (e.target.name) ui.form[e.target.name] = e.target.value; } },
+          h("h3", {}, "Request a quote"),
+          input("name", "Full name", "text", true, "name"),
+          input("company", "Company / organisation", "text", false, "organization"),
+          input("email", "Email", "email", true, "email"),
+          input("phone", "Phone", "tel", false, "tel"),
+          input("needed", "Date needed by", "date", false),
+          h("p", {}, h("label", {}, "Notes", h("br"),
+            (() => { const t = h("textarea", { name: "notes", rows: "3", cols: "50", placeholder: "Pantone colours, artwork details, delivery address or anything else we should know" }); t.value = ui.form.notes || ""; return t; })())),
+          h("button", { type: "submit" }, "Send quote request")));
+        return wrap;
       },
     },
   ];
@@ -610,5 +965,6 @@
   $("#zoom-out").addEventListener("click", () => zoomBy(ui.zoom - 0.25));
   $("#zoom-reset").addEventListener("click", () => zoomBy(1));
 
+  readShare();
   render();
 })();

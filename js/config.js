@@ -274,7 +274,15 @@ window.LANYARD_CONFIG = {
   ],
 
   // Quantity & quote step. minQuantity is the lowest order; a material can ask for more below.
+  brand: { company: "AZX Sport" },
+
+  // Where quote requests go. Set ONE of these before going live:
+  //   endpoint: a URL that accepts a multipart POST (form handler, Zapier, CRM webhook...)
+  //   email:    opens the client's email app with the spec filled in (logo can't be attached this way)
+  // With both empty the form runs in demo mode and nothing is sent.
   quote: {
+    endpoint: "",
+    email: "",
     minQuantity: 100,
   },
   minQuantity: {
