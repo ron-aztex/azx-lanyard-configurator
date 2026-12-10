@@ -21,6 +21,7 @@ npx serve .
 - [x] Detachable buckle: 4 picture tiles styled like the design, with hover preview; all work (buckle drawn at the strap end, short strap piece below it down to the end finish and hook)
 - [x] Hook & attachment: styled like the design (Type chips + picture tiles with hover preview); 7 types, all 45 hooks/clips drawn on the preview, hanging from the end finish. A buckle combo hides the separate detachable buckle on the preview.
 - [x] Badge holder & add-ons: styled like the design (Type chips, picture tiles with hover preview, badge drop zone; desktop and mobile). 5 types, 19 add-ons drawn under the hook; the uploaded badge shows inside holders, passes and pouches; "choose a hook first" when there's no attachment.
+- [ ] Quantity & quote: first half in plain HTML (quantity with minimum 100, order summary table, price estimate from config.pricing, which is off so it shows "Quote on request"). Still to do: extra versions, PDF proof, share link, quote request form.
 - [ ] Worn view
 - [ ] Quote form, share link, PDF proof
 

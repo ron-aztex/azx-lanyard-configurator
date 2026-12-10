@@ -273,6 +273,33 @@ window.LANYARD_CONFIG = {
     { id: "courier",   name: "Courier",   css: "'Courier New', Courier, monospace" },
   ],
 
+  // Quantity & quote step. minQuantity is the lowest order; a material can ask for more below.
+  quote: {
+    minQuantity: 100,
+  },
+  minQuantity: {
+    // "woven-polyester": 250,
+  },
+
+  /*
+   * Pricing. Leave enabled false (or any value null) and the quote shows "Quote on request".
+   * base[materialId][widthId] = [[minQty, unitPrice], ...]  (ascending quantity breaks)
+   * setup[materialId]         = one-off setup / artwork charge
+   * secondSide                = extra per-unit cost for printing both sides
+   * hardware[optionId]        = extra per-unit cost for any breakaway, finish, adjuster,
+   *                             buckle, attachment or add-on id above
+   */
+  pricing: {
+    enabled: false,
+    currency: "USD",
+    base: {
+      // "silkscreen-flat": { "3-4": [[100, null], [250, null], [500, null], [1000, null]] },
+    },
+    setup: {},
+    secondSide: null,
+    hardware: {},
+  },
+
   defaults: {
     material: "silkscreen-flat",
     width: "3-4",

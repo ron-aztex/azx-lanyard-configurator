@@ -31,6 +31,7 @@
     addonGroup: "badge",
     card: null, // the client's badge design (data URL), shown inside holders
     cardName: "",
+    quantity: 250,
     // Imprint: "Print on", the imprint type, text and logo are wired up so far.
     sides: "one",
     front: { mode: "text", text: "YOUR BRAND", font: "arial", bold: true, colour: "#f4f4f2", size: "m", spacing: "normal", layout: "repeat", logo: null, logoAspect: 1, logoName: "", logoTint: null },
@@ -96,6 +97,75 @@
     const c = CFG.colours.find((c) => c.hex.toLowerCase() === hex.toLowerCase());
     return c ? c.name : "Custom " + hex.toUpperCase();
   };
+
+  // ---------- Quantity & quote ----------
+  const minQty = () => Math.max(CFG.quote.minQuantity, (CFG.minQuantity || {})[state.material] || 0);
+
+  // The order written out as rows of [label, value], for the summary table (and later the quote).
+  function imprintRows(imp, label) {
+    const rows = [];
+    const mode = { none: "Blank", text: "Text", logo: "Logo", both: "Logo + text" }[imp.mode];
+    rows.push([label, mode + (imp.mode === "none" ? "" : `, ${{ s: "small", m: "medium", l: "large" }[imp.size]}, ${imp.layout === "single" ? "once per side" : "repeating"}`)]);
+    if (imp.mode === "text" || imp.mode === "both") rows.push([label + " text", `"${imp.text}" (${byId(CFG.fonts, imp.font).name}${imp.bold ? ", bold" : ""})`]);
+    if (imp.mode !== "none") rows.push([label + " colour", colourName(imp.colour)]);
+    if (imp.mode === "logo" || imp.mode === "both")
+      rows.push([label + " logo", (imp.logoName || "Not uploaded yet") + (imp.logo ? (logoTint(imp) ? " (one colour)" : " (full colour)") : "")]);
+    return rows;
+  }
+
+  function specRows() {
+    const s = resolved();
+    const rows = [
+      ["Material", s.material.name],
+      ["Width", s.width.label],
+      ["Length", `${s.length.label} (${s.length.note})`],
+      ["Strap colour", colourName(state.strapColour)],
+    ];
+    if (s.material.designs && state.designStyle !== "solid") {
+      const style = byId(CFG.designStyles, state.designStyle).name;
+      rows.push(["Design", style + (state.designStyle === "photo" ? `: ${state.photoName || "image not uploaded"}` : `, second colour ${colourName(state.colour2)}`)]);
+    }
+    rows.push(["Print", { one: "One side", same: "Both sides, same design", different: "Both sides, different designs" }[state.sides]]);
+    rows.push(...imprintRows(state.front, state.sides === "different" ? "Front" : "Imprint"));
+    if (state.sides === "different") rows.push(...imprintRows(state.back, "Back"));
+    const hw = (o) => (o && o.code ? `${o.name} (${o.code})` : o ? o.name : "None");
+    rows.push(["Safety breakaway", hw(s.breakaway)]);
+    rows.push(["End finish", hw(s.endFinish)]);
+    rows.push(["Slider / bead", hw(s.adjuster)]);
+    rows.push(["Detachable buckle", s.attachment && s.attachment.group.includesBuckle ? "Included in attachment" : hw(byId(CFG.buckles, state.buckle))]);
+    rows.push(["Attachment", s.attachment ? hw(s.attachment) : "None"]);
+    rows.push(["Add-on", s.addon ? hw(s.addon) : "None"]);
+    if (s.card) rows.push(["Badge design", state.cardName || "Uploaded"]);
+    rows.push(["Quantity", state.quantity.toLocaleString()]);
+    return rows;
+  }
+
+  // Price estimate from CFG.pricing; null (shown as "Quote on request") until it's filled in.
+  function estimatePrice() {
+    const P = CFG.pricing;
+    if (!P || !P.enabled) return null;
+    const s = resolved();
+    const qty = state.quantity;
+    let unit = null;
+    for (const [min, price] of ((P.base[s.material.id] || {})[s.width.id]) || []) if (qty >= min) unit = price;
+    if (unit == null) return null;
+    const extras = [s.breakaway, s.endFinish, s.adjuster, s.buckle, s.attachment, s.addon].filter((o) => o && o.id !== "none" && o.id !== "sewn");
+    for (const o of extras) {
+      const p = P.hardware[o.id];
+      if (p == null) return null;
+      unit += p;
+    }
+    if (state.sides !== "one") {
+      if (P.secondSide == null) return null;
+      unit += P.secondSide;
+    }
+    const setup = P.setup[s.material.id] || 0;
+    return { unit, setup, total: unit * qty + setup, currency: P.currency };
+  }
+  function fmtMoney(n, cur) {
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(n); }
+    catch { return cur + " " + n.toFixed(2); }
+  }
 
   // Segmented control: one pressed button out of a few short options.
   const seg = (options, current, label, onpick) =>
@@ -458,6 +528,26 @@
                   current: state.card, currentName: state.cardName, onFile: loadCard,
                   onRemove: () => set({ card: null, cardName: "" }) }))
             : null);
+      },
+    },
+    {
+      id: "quote",
+      title: "Quantity & quote",
+      summary: () => state.quantity.toLocaleString() + " pcs",
+      // Plain HTML, first half: quantity, the order summary and the price.
+      // Still to come: extra versions, PDF proof, share link and the quote request form.
+      body: () => {
+        const price = estimatePrice();
+        return h("div", {},
+          h("label", {}, `Quantity (minimum ${minQty()}) `,
+            h("input", { type: "number", name: "quantity", min: String(minQty()), step: "50", value: String(state.quantity),
+              onchange: (e) => set({ quantity: Math.max(minQty(), Math.round(Number(e.target.value) || 0)) }) })),
+          h("h3", {}, "Your order"),
+          h("table", { border: "1" }, h("tbody", {}, specRows().map(([k, v]) => h("tr", {}, h("th", { align: "left" }, k), h("td", {}, v))))),
+          price
+            ? h("p", {}, "Estimated total: ", h("strong", {}, fmtMoney(price.total, price.currency)), " ",
+                `(${fmtMoney(price.unit, price.currency)} each` + (price.setup ? ` + ${fmtMoney(price.setup, price.currency)} setup` : "") + ")")
+            : h("p", {}, "Price: ", h("strong", {}, "Quote on request"), h("br"), "Send your design and we'll reply with pricing and a free digital proof."));
       },
     },
   ];
