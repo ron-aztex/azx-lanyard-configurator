@@ -851,34 +851,40 @@
       id: "quote",
       title: "Quantity & quote",
       summary: () => totalQty().toLocaleString() + " pcs" + (versions.length > 1 ? ` · ${versions.length} versions` : ""),
-      // Plain HTML for now: versions and quantities, the order summary, price, proof, share link and the quote form.
+      // Styled except the "request sent" notice (still plain).
       body: () => {
         const price = estimatePrice();
         const many = versions.length > 1;
         const minFor = (v) => withVersion(v, minQty);
-        const wrap = h("div", {},
-          h("p", {}, many ? "Versions in this quote" : `Quantity (minimum ${minQty()})`),
-          h("ul", {}, versions.map((v, i) => h("li", {},
-            h("input", { name: "vname-" + i, value: v.label, "aria-label": "Version name",
-              oninput: (e) => { v.label = e.target.value; }, onchange: () => render() }), " ",
-            h("input", { type: "number", name: "quantity-" + i, min: String(minFor(v)), step: "50", value: String(v.quantity), "aria-label": "Quantity for " + v.label,
-              onchange: (e) => { v.quantity = Math.max(minFor(v), Math.round(Number(e.target.value) || 0)); render(); } }), " pcs ",
-            i === active ? h("strong", {}, "Editing") : h("button", { type: "button", onclick: () => switchVersion(i) }, "Edit"), " ",
-            many ? h("button", { type: "button", "aria-label": "Remove " + v.label, onclick: () => removeVersion(i) }, "Remove") : null))),
-          h("button", { type: "button", onclick: addVersion }, "+ Add another version (e.g. staff and visitor colours)"),
-          h("h3", {}, "Your order"),
-          versions.map((v, i) => {
-            const table = h("table", { border: "1" }, h("tbody", {}, specRows(v).map(([k, val]) => h("tr", {}, h("th", { align: "left" }, k), h("td", {}, val)))));
-            return many ? h("details", { open: i === active }, h("summary", {}, v.label), table) : table;
-          }),
+        const specTable = (v) => h("table", { class: "spec" }, h("tbody", {}, specRows(v).map(([k, val]) => h("tr", {}, h("th", {}, k), h("td", {}, val)))));
+        const wrap = h("div", { class: "stack" },
+          h("div", { class: "field" },
+            h("span", {}, many ? "Versions in this quote" : `Quantity (minimum ${minQty()})`),
+            h("div", { class: "versions" }, versions.map((v, i) => h("div", { class: "version" + (i === active ? " is-active" : "") },
+              h("span", { class: "version-dot", style: `--c:${v.strapColour}` }),
+              h("input", { class: "version-name", name: "vname-" + i, value: v.label, "aria-label": "Version name",
+                oninput: (e) => { v.label = e.target.value; }, onchange: () => render() }),
+              h("input", { class: "version-qty", type: "number", name: "quantity-" + i, min: String(minFor(v)), step: "50", value: String(v.quantity), "aria-label": "Quantity for " + v.label,
+                onchange: (e) => { v.quantity = Math.max(minFor(v), Math.round(Number(e.target.value) || 0)); render(); } }),
+              h("span", { class: "version-pcs" }, "pcs"),
+              i === active ? h("span", { class: "version-editing" }, "Editing") : h("button", { type: "button", class: "btn-small", onclick: () => switchVersion(i) }, "Edit"),
+              many ? h("button", { type: "button", class: "icon-btn", title: "Remove " + v.label, "aria-label": "Remove " + v.label, onclick: () => removeVersion(i) }, "\u00d7") : null))),
+            h("button", { type: "button", class: "link", onclick: addVersion }, "+ Add another version (e.g. staff and visitor colours)")),
+          h("div", { class: "stack-sm" },
+            h("span", { class: "spec-title" }, "Your order"),
+            many
+              ? versions.map((v, i) => h("details", { class: "spec-details", open: i === active }, h("summary", {}, h("span", { class: "version-dot", style: `--c:${v.strapColour}` }), v.label), specTable(v)))
+              : h("div", { class: "spec-wrap" }, specTable(state))),
           price
-            ? h("p", {}, "Estimated total: ", h("strong", {}, fmtMoney(price.total, price.currency)), " ",
-                `(${fmtMoney(price.unit, price.currency)} each` + (price.setup ? ` + ${fmtMoney(price.setup, price.currency)} setup` : "") + ")")
-            : h("p", {}, "Price: ", h("strong", {}, "Quote on request"), h("br"), "Send your design and we'll reply with pricing and a free digital proof."),
-          h("p", {},
-            h("button", { type: "button", onclick: downloadProof }, "Download PDF proof"), " ",
-            h("button", { type: "button", onclick: copyLink }, "Copy share link")),
-          h("p", { id: "quote-msg", role: "status" }, ui.msg));
+            ? h("div", { class: "price" }, h("span", {}, "Estimated total"),
+                h("strong", {}, fmtMoney(price.total, price.currency)),
+                h("small", {}, `${fmtMoney(price.unit, price.currency)} each` + (price.setup ? ` + ${fmtMoney(price.setup, price.currency)} setup` : "")))
+            : h("div", { class: "price price-pending" }, h("span", {}, "Price"), h("strong", {}, "Quote on request"),
+                h("small", {}, "Send your design and we'll reply with pricing and a free digital proof.")),
+          h("div", { class: "actions" },
+            h("button", { type: "button", class: "btn btn-secondary", onclick: downloadProof }, "Download PDF proof"),
+            h("button", { type: "button", class: "btn btn-secondary", onclick: copyLink }, "Copy share link")),
+          h("p", { id: "quote-msg", class: "quote-msg", role: "status" }, ui.msg));
 
         if (ui.quoteSent) {
           wrap.append(h("div", {},
@@ -889,19 +895,21 @@
         }
 
         const input = (name, label, type, required, autocomplete) =>
-          h("p", {}, h("label", {}, label + (required ? " *" : ""), h("br"),
-            h("input", { name, type, required, autocomplete, value: ui.form[name] || null })));
-        wrap.append(h("form", { novalidate: true, onsubmit: submitQuote,
+          h("label", { class: "field" }, h("span", {}, label + (required ? " *" : "")),
+            h("input", { name, type, required, autocomplete, value: ui.form[name] || null }));
+        wrap.append(h("form", { class: "quote-form", novalidate: true, onsubmit: submitQuote,
             oninput: (e) => { if (e.target.name) ui.form[e.target.name] = e.target.value; } },
           h("h3", {}, "Request a quote"),
-          input("name", "Full name", "text", true, "name"),
-          input("company", "Company / organisation", "text", false, "organization"),
-          input("email", "Email", "email", true, "email"),
-          input("phone", "Phone", "tel", false, "tel"),
-          input("needed", "Date needed by", "date", false),
-          h("p", {}, h("label", {}, "Notes", h("br"),
-            (() => { const t = h("textarea", { name: "notes", rows: "3", cols: "50", placeholder: "Pantone colours, artwork details, delivery address or anything else we should know" }); t.value = ui.form.notes || ""; return t; })())),
-          h("button", { type: "submit" }, "Send quote request")));
+          h("div", { class: "row" },
+            input("name", "Full name", "text", true, "name"),
+            input("company", "Company / organisation", "text", false, "organization")),
+          h("div", { class: "row" },
+            input("email", "Email", "email", true, "email"),
+            input("phone", "Phone", "tel", false, "tel")),
+          h("div", { class: "row" }, input("needed", "Date needed by", "date", false), h("span", { class: "field" })),
+          h("label", { class: "field" }, h("span", {}, "Notes"),
+            (() => { const t = h("textarea", { name: "notes", rows: "3", placeholder: "Pantone colours, artwork details, delivery address or anything else we should know" }); t.value = ui.form.notes || ""; return t; })()),
+          h("button", { type: "submit", class: "btn btn-primary" }, "Send quote request")));
         return wrap;
       },
     },
