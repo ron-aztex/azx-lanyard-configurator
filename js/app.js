@@ -851,7 +851,7 @@
       id: "quote",
       title: "Quantity & quote",
       summary: () => totalQty().toLocaleString() + " pcs" + (versions.length > 1 ? ` · ${versions.length} versions` : ""),
-      // Styled except the "request sent" notice (still plain).
+      // Styled except the quote form and the "request sent" notice (still plain).
       body: () => {
         const price = estimatePrice();
         const many = versions.length > 1;
@@ -894,22 +894,21 @@
           return wrap;
         }
 
+        // The quote form is still plain HTML (not styled yet).
         const input = (name, label, type, required, autocomplete) =>
-          h("label", { class: "field" }, h("span", {}, label + (required ? " *" : "")),
-            h("input", { name, type, required, autocomplete, value: ui.form[name] || null }));
-        wrap.append(h("form", { class: "quote-form", novalidate: true, onsubmit: submitQuote,
+          h("p", {}, h("label", {}, label + (required ? " *" : ""), h("br"),
+            h("input", { name, type, required, autocomplete, value: ui.form[name] || null })));
+        wrap.append(h("form", { novalidate: true, onsubmit: submitQuote,
             oninput: (e) => { if (e.target.name) ui.form[e.target.name] = e.target.value; } },
           h("h3", {}, "Request a quote"),
-          h("div", { class: "row" },
-            input("name", "Full name", "text", true, "name"),
-            input("company", "Company / organisation", "text", false, "organization")),
-          h("div", { class: "row" },
-            input("email", "Email", "email", true, "email"),
-            input("phone", "Phone", "tel", false, "tel")),
-          h("div", { class: "row" }, input("needed", "Date needed by", "date", false), h("span", { class: "field" })),
-          h("label", { class: "field" }, h("span", {}, "Notes"),
-            (() => { const t = h("textarea", { name: "notes", rows: "3", placeholder: "Pantone colours, artwork details, delivery address or anything else we should know" }); t.value = ui.form.notes || ""; return t; })()),
-          h("button", { type: "submit", class: "btn btn-primary" }, "Send quote request")));
+          input("name", "Full name", "text", true, "name"),
+          input("company", "Company / organisation", "text", false, "organization"),
+          input("email", "Email", "email", true, "email"),
+          input("phone", "Phone", "tel", false, "tel"),
+          input("needed", "Date needed by", "date", false),
+          h("p", {}, h("label", {}, "Notes", h("br"),
+            (() => { const t = h("textarea", { name: "notes", rows: "3", cols: "50", placeholder: "Pantone colours, artwork details, delivery address or anything else we should know" }); t.value = ui.form.notes || ""; return t; })())),
+          h("button", { type: "submit" }, "Send quote request")));
         return wrap;
       },
     },
