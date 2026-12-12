@@ -144,7 +144,7 @@ img { max-width: 100%; }
 /* colour & design */
 .stack-sm { display: flex; flex-direction: column; gap: 6px; }
 .hint { margin: 0; font-size: 13px; color: var(--ink-2); }
-.link { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.link { align-self: flex-start; padding: 0; text-align: left; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
 .design {
@@ -275,6 +275,19 @@ img { max-width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .quote-msg { margin: -8px 0 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .quote-msg:empty { display: none; }
+.quote-form { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.quote-form h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+.quote-form .btn-primary { align-self: flex-start; padding: 13px 24px; }
+.field textarea {
+  width: 100%; padding: 11px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: #fff;
+  font: inherit; color: inherit; resize: vertical; transition: border-color .15s, box-shadow .15s;
+}
+.field textarea:hover { border-color: #c3c9d3; }
+.field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+.field input[aria-invalid="true"] { border-color: #dc2626; background: #fef2f2; }
+.notice { display: flex; flex-direction: column; align-items: flex-start; padding: 16px 18px; border: 1px solid #a7f3d0; border-radius: 16px; background: #ecfdf5; }
+.notice p { margin: 6px 0 8px; font-size: 14px; }
+.notice-demo { border-color: #fde68a; background: #fffbeb; }
 
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; padding: 12px 16px 40px; }
@@ -284,4 +297,17 @@ img { max-width: 100%; }
   .widths { grid-template-columns: repeat(3, 1fr); }
   /* Badge holder & add-ons: keep the add-on code whole; the long title wraps instead. */
   #step-addon .step-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+  /* Quantity & quote: tighter version rows; buttons and form fields go full width. */
+  .version { gap: 6px; padding: 6px 6px 6px 10px; }
+  .version input.version-qty { width: 72px; padding: 7px 8px; }
+  .version-pcs { display: none; }
+  .version-editing { padding: 0 2px; font-size: 10px; }
+  .spec { font-size: 13px; }
+  .spec th, .spec td { padding: 8px 10px; }
+  .spec th { width: 42%; }
+  .price { grid-template-columns: 1fr; gap: 4px; }
+  .price strong { grid-row: auto; }
+  .actions .btn { flex: 1 1 0; padding: 11px 12px; }
+  .quote-form .btn-primary { align-self: stretch; }
+  .quote-form .row > .field:empty { display: none; }
 }
